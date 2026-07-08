@@ -1,12 +1,22 @@
-$Root = Split-Path -Parent $PSScriptRoot
-$Releases = Join-Path $Root "releases"
+Write-Host ""
+Write-Host "=====================================" -ForegroundColor Cyan
+Write-Host "      Oskaraz Suite Build System"
+Write-Host "=====================================" -ForegroundColor Cyan
+Write-Host ""
 
-if (!(Test-Path $Releases)) {
-    New-Item -ItemType Directory -Path $Releases | Out-Null
+$Version = "0.1.0"
+
+$ProjectRoot = Split-Path $PSScriptRoot -Parent
+$Dist = Join-Path $ProjectRoot "dist"
+
+if (!(Test-Path $Dist))
+{
+    New-Item -ItemType Directory -Path $Dist | Out-Null
 }
 
-Write-Host "Oskaraz Suite Build"
-Write-Host "Root: $Root"
-Write-Host "Releases: $Releases"
+Write-Host "Project : $ProjectRoot"
+Write-Host "Version : $Version"
+Write-Host "Output  : $Dist"
 
-Write-Host "Build system initialized."
+Write-Host ""
+Write-Host "Build completed (prototype)." -ForegroundColor Green
