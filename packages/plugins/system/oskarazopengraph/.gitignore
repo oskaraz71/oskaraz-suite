@@ -1,0 +1,7 @@
+/releases/*.zip
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
+vendor/
