@@ -67,3 +67,371 @@
     margin-top:0;
 
 }
+/* ---------- TOP BAR ---------- */
+
+.osk-topbar{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:18px 28px;
+
+    margin-bottom:24px;
+
+    background:#fff;
+
+    border-radius:14px;
+
+    box-shadow:0 2px 12px rgba(0,0,0,.08);
+
+}
+
+.osk-brand{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:18px;
+
+}
+
+.osk-brand-logo{
+
+    width:72px;
+
+}
+
+.osk-brand-title{
+
+    font-size:38px;
+
+    font-weight:700;
+
+    line-height:1;
+
+}
+
+.osk-brand-subtitle{
+
+    color:#666;
+
+    margin-top:6px;
+
+    font-size:20px;
+
+}
+
+.osk-top-actions{
+
+    display:flex;
+
+    gap:12px;
+
+    align-items:center;
+
+}
+
+.osk-badge{
+
+    background:#f4f6fa;
+
+    border:1px solid #dfe5ef;
+
+    border-radius:10px;
+
+    padding:10px 18px;
+
+    font-size:15px;
+
+}
+
+.osk-button{
+
+    text-decoration:none;
+
+    color:#222;
+
+    background:#fff;
+
+    border:1px solid #dfe5ef;
+
+    border-radius:10px;
+
+    padding:10px 18px;
+
+    transition:.2s;
+
+}
+
+.osk-button:hover{
+
+    background:#eef5ff;
+
+}
+/* ==========================================================
+   HERO
+========================================================== */
+
+.osk-hero{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    gap:40px;
+
+    margin-bottom:28px;
+
+    padding:32px;
+
+    background:#ffffff;
+
+    border-radius:18px;
+
+    box-shadow:0 6px 22px rgba(0,0,0,.08);
+
+}
+
+.osk-hero-left{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:28px;
+
+    flex:1;
+
+}
+
+.osk-hero-logo{
+
+    width:110px;
+
+    height:auto;
+
+}
+
+.osk-hero-left h2{
+
+    margin:0 0 8px;
+
+    font-size:34px;
+
+    font-weight:700;
+
+    color:#1d2736;
+
+}
+
+.osk-hero-text{
+
+    margin:0;
+
+    font-size:17px;
+
+    color:#667085;
+
+    line-height:1.6;
+
+}
+
+/* ==========================================================
+   STATS
+========================================================== */
+
+.osk-hero-right{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,160px);
+
+    gap:16px;
+
+}
+
+.osk-stat{
+
+    background:#f8fafc;
+
+    border:1px solid #e5e7eb;
+
+    border-radius:14px;
+
+    padding:18px;
+
+    text-align:center;
+
+}
+
+.osk-stat-value{
+
+    font-size:30px;
+
+    font-weight:700;
+
+    color:#1f2937;
+
+}
+
+.osk-stat-label{
+
+    margin-top:6px;
+
+    font-size:14px;
+
+    color:#6b7280;
+
+}
+
+/* ==========================================================
+   MODULE CARD
+========================================================== */
+
+.osk-card{
+
+    transition:.25s;
+
+}
+
+.osk-card:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 12px 28px rgba(0,0,0,.12);
+
+}
+
+.osk-card-title{
+
+    margin:0 0 10px;
+
+    font-size:24px;
+
+    font-weight:700;
+
+    color:#1f2937;
+
+}
+
+.osk-card-description{
+
+    min-height:52px;
+
+    color:#667085;
+
+    line-height:1.5;
+
+    margin-bottom:18px;
+
+}
+
+.osk-card-status{
+
+    margin-bottom:16px;
+
+}
+
+.osk-status{
+
+    display:inline-block;
+
+    padding:8px 14px;
+
+    border-radius:8px;
+
+    font-size:14px;
+
+    font-weight:600;
+
+}
+
+.osk-status-ok{
+
+    background:#dcfce7;
+
+    color:#166534;
+
+}
+
+.osk-status-error{
+
+    background:#fee2e2;
+
+    color:#991b1b;
+
+}
+
+.osk-card-version{
+
+    display:inline-block;
+
+    padding:6px 12px;
+
+    border-radius:8px;
+
+    background:#eef4ff;
+
+    color:#3056d3;
+
+    font-size:14px;
+
+    font-weight:600;
+
+}
+
+/* ==========================================================
+   RESPONSIVE
+========================================================== */
+
+@media (max-width:1100px){
+
+    .osk-topbar{
+
+        flex-direction:column;
+
+        align-items:flex-start;
+
+        gap:20px;
+
+    }
+
+    .osk-hero{
+
+        flex-direction:column;
+
+        align-items:flex-start;
+
+    }
+
+    .osk-hero-right{
+
+        grid-template-columns:repeat(2,1fr);
+
+        width:100%;
+
+    }
+
+}
+
+@media (max-width:700px){
+
+    .osk-grid{
+
+        grid-template-columns:1fr;
+
+    }
+
+    .osk-hero-right{
+
+        grid-template-columns:1fr;
+
+    }
+
+}
