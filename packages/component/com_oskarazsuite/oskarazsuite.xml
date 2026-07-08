@@ -1,21 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension type="component" method="upgrade">
+
     <name>COM_OSKARAZSUITE</name>
-    <author>Oskaraz.lt</author>
+    <author>Oskaraz</author>
     <creationDate>2026-07-08</creationDate>
-    <copyright>(C) 2026 Oskaraz.lt. All rights reserved.</copyright>
-    <license>GNU General Public License version 2 or later</license>
+    <copyright>(C) Oskaraz.lt</copyright>
+    <license>GNU GPL v2 or later</license>
     <authorEmail>oskaraz71@gmail.com</authorEmail>
     <authorUrl>https://oskaraz.lt</authorUrl>
-    <version>0.3.0</version>
-    <description>COM_OSKARAZSUITE_XML_DESCRIPTION</description>
+    <version>0.4.0</version>
+    <description>COM_OSKARAZSUITE_DESCRIPTION</description>
 
     <administration>
-        <menu link="index.php?option=com_oskarazsuite">COM_OSKARAZSUITE</menu>
+        <menu>Oskaraz Suite</menu>
+
         <files folder="admin">
             <filename>index.html</filename>
             <filename>oskarazsuite.php</filename>
             <folder>language</folder>
+            <folder>media</folder>
+            <folder>src</folder>
+            <folder>tmpl</folder>
         </files>
     </administration>
+
 </extension>

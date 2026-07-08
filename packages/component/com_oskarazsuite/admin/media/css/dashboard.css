@@ -1,0 +1,69 @@
+.oskaraz-dashboard{
+
+    padding:30px;
+
+    font-family:Arial,Helvetica,sans-serif;
+
+}
+
+.osk-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:30px;
+
+}
+
+.osk-title{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:20px;
+
+}
+
+.osk-logo{
+
+    width:72px;
+
+}
+
+.osk-version{
+
+    color:#888;
+
+}
+
+.osk-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+
+    gap:20px;
+
+}
+
+.osk-card{
+
+    background:#fff;
+
+    border-radius:14px;
+
+    padding:22px;
+
+    box-shadow:0 3px 14px rgba(0,0,0,.08);
+
+}
+
+.osk-card h3{
+
+    margin-top:0;
+
+}

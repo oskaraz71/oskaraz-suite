@@ -9,19 +9,14 @@ namespace Oskaraz\Component\OskarazSuite\Administrator\Helper;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
-use Joomla\CMS\Uri\Uri;
+use Oskaraz\Suite\Core\Application;
 
 final class DashboardHelper
 {
     public static function getEnvironment(): array
-    {
-        return [
-            'joomla' => defined('JVERSION') ? JVERSION : '—',
-            'php' => PHP_VERSION,
-            'site' => rtrim(Uri::root(), '/'),
-            'component_version' => '0.4.0',
-        ];
-    }
+{
+    return Application::environment();
+}
 
     public static function getExtension(string $type, string $folder, string $element): ?object
     {
