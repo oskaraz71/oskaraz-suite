@@ -1,437 +1,974 @@
-.oskaraz-dashboard{
+/*
+ * Oskaraz Suite Dashboard
+ *
+ * File:
+ * packages/component/com_oskarazsuite/admin/media/css/dashboard.css
+ */
 
-    padding:30px;
+:root {
+    --osk-bg: #f3f6fa;
+    --osk-surface: #ffffff;
+    --osk-border: #d9e1ea;
+    --osk-border-soft: #edf1f5;
+    --osk-text: #101c2f;
+    --osk-muted: #607086;
 
-    font-family:Arial,Helvetica,sans-serif;
+    --osk-blue: #1557b0;
+    --osk-blue-dark: #0e417f;
 
+    --osk-green: #18a34a;
+    --osk-green-soft: #e8f7ed;
+
+    --osk-orange: #ff6800;
+    --osk-orange-soft: #fff0e5;
+
+    --osk-red: #e64035;
+    --osk-purple: #8744e9;
+    --osk-turquoise: #00a6a6;
+
+    --osk-shadow: 0 7px 22px rgba(25, 40, 65, 0.07);
 }
 
-.osk-header{
+/* =========================================================
+   BENDRAS KOMPONENTO IŠDĖSTYMAS
+   ========================================================= */
 
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-    margin-bottom:30px;
-
+body.com_oskarazsuite {
+    background: var(--osk-bg);
 }
 
-.osk-title{
-
-    display:flex;
-
-    align-items:center;
-
-    gap:20px;
-
+.oskaraz-suite,
+.oskaraz-suite *,
+.oskaraz-suite *::before,
+.oskaraz-suite *::after {
+    box-sizing: border-box;
 }
 
-.osk-logo{
-
-    width:72px;
-
+.oskaraz-suite {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 20px;
+    overflow: visible;
+    color: var(--osk-text);
+    background: transparent;
+    font-family: Inter, Arial, Helvetica, sans-serif;
 }
 
-.osk-version{
-
-    color:#888;
-
+.oskaraz-suite img {
+    display: block;
+    max-width: 100%;
 }
 
-.osk-grid{
-
-    display:grid;
-
-    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
-
-    gap:20px;
-
+.oskaraz-suite a {
+    text-decoration: none;
 }
 
-.osk-card{
+/* =========================================================
+   VIRŠUTINĖ JUOSTA
+   ========================================================= */
 
-    background:#fff;
-
-    border-radius:14px;
-
-    padding:22px;
-
-    box-shadow:0 3px 14px rgba(0,0,0,.08);
-
+.osk-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    min-height: 88px;
+    margin: 0 0 18px;
+    padding: 15px 22px;
+    background: var(--osk-surface);
+    border: 1px solid var(--osk-border);
+    border-radius: 12px;
+    box-shadow: var(--osk-shadow);
 }
 
-.osk-card h3{
-
-    margin-top:0;
-
-}
-/* ---------- TOP BAR ---------- */
-
-.osk-topbar{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-    padding:18px 28px;
-
-    margin-bottom:24px;
-
-    background:#fff;
-
-    border-radius:14px;
-
-    box-shadow:0 2px 12px rgba(0,0,0,.08);
-
+.osk-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
 }
 
-.osk-brand{
-
-    display:flex;
-
-    align-items:center;
-
-    gap:18px;
-
+.osk-brand-logo {
+    display: block;
+    width: 58px;
+    min-width: 58px;
+    max-width: 58px;
+    height: 58px;
+    min-height: 58px;
+    max-height: 58px;
+    flex: 0 0 58px;
+    object-fit: contain;
 }
 
-.osk-brand-logo{
-
-    width:72px;
-
+.osk-brand-title {
+    margin: 0;
+    color: var(--osk-text);
+    font-size: 27px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
 }
 
-.osk-brand-title{
-
-    font-size:38px;
-
-    font-weight:700;
-
-    line-height:1;
-
+.osk-brand-subtitle {
+    margin-top: 5px;
+    color: var(--osk-muted);
+    font-size: 15px;
+    line-height: 1.2;
 }
 
-.osk-brand-subtitle{
-
-    color:#666;
-
-    margin-top:6px;
-
-    font-size:20px;
-
+.osk-top-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
-.osk-top-actions{
-
-    display:flex;
-
-    gap:12px;
-
-    align-items:center;
-
+.osk-badge,
+.osk-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1;
+    white-space: nowrap;
 }
 
-.osk-badge{
-
-    background:#f4f6fa;
-
-    border:1px solid #dfe5ef;
-
-    border-radius:10px;
-
-    padding:10px 18px;
-
-    font-size:15px;
-
+.osk-badge {
+    color: var(--osk-blue);
+    background: #edf2ff;
+    border: 1px solid #dce5ff;
+    font-weight: 700;
 }
 
-.osk-button{
-
-    text-decoration:none;
-
-    color:#222;
-
-    background:#fff;
-
-    border:1px solid #dfe5ef;
-
-    border-radius:10px;
-
-    padding:10px 18px;
-
-    transition:.2s;
-
+.osk-button,
+.osk-button:visited {
+    color: var(--osk-text);
+    background: transparent;
+    border: 1px solid #cfd7e1;
+    font-weight: 500;
+    transition:
+        color 0.18s ease,
+        border-color 0.18s ease,
+        background-color 0.18s ease;
 }
 
-.osk-button:hover{
-
-    background:#eef5ff;
-
-}
-/* ==========================================================
-   HERO
-========================================================== */
-
-.osk-hero{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-    gap:40px;
-
-    margin-bottom:28px;
-
-    padding:32px;
-
-    background:#ffffff;
-
-    border-radius:18px;
-
-    box-shadow:0 6px 22px rgba(0,0,0,.08);
-
+.osk-button:hover,
+.osk-button:focus {
+    color: var(--osk-blue);
+    background: #f7faff;
+    border-color: #9fb1c6;
 }
 
-.osk-hero-left{
+/* =========================================================
+   HERO BLOKAS
+   ========================================================= */
 
-    display:flex;
-
-    align-items:center;
-
-    gap:28px;
-
-    flex:1;
-
+.osk-hero {
+    display: block;
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 24px 22px 18px;
+    background: var(--osk-surface);
+    border: 1px solid var(--osk-border);
+    border-radius: 12px;
+    box-shadow: var(--osk-shadow);
 }
 
-.osk-hero-logo{
-
-    width:110px;
-
-    height:auto;
-
+.osk-hero-main {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    padding: 0 8px 22px;
 }
 
-.osk-hero-left h2{
-
-    margin:0 0 8px;
-
-    font-size:34px;
-
-    font-weight:700;
-
-    color:#1d2736;
-
+.osk-hero-logo {
+    display: block;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    height: 96px;
+    min-height: 96px;
+    max-height: 96px;
+    flex: 0 0 112px;
+    object-fit: contain;
 }
 
-.osk-hero-text{
-
-    margin:0;
-
-    font-size:17px;
-
-    color:#667085;
-
-    line-height:1.6;
-
+.osk-hero-copy {
+    min-width: 0;
 }
 
-/* ==========================================================
-   STATS
-========================================================== */
-
-.osk-hero-right{
-
-    display:grid;
-
-    grid-template-columns:repeat(2,160px);
-
-    gap:16px;
-
+.osk-hero h1 {
+    margin: 0;
+    color: var(--osk-text);
+    font-size: 30px;
+    line-height: 1.1;
+    font-weight: 800;
 }
 
-.osk-stat{
-
-    background:#f8fafc;
-
-    border:1px solid #e5e7eb;
-
-    border-radius:14px;
-
-    padding:18px;
-
-    text-align:center;
-
+.osk-hero h2 {
+    margin: 7px 0 0;
+    color: var(--osk-text);
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 700;
 }
 
-.osk-stat-value{
-
-    font-size:30px;
-
-    font-weight:700;
-
-    color:#1f2937;
-
+.osk-hero p {
+    margin: 13px 0 0;
+    color: var(--osk-muted);
+    font-size: 14px;
+    line-height: 1.45;
 }
 
-.osk-stat-label{
+/* =========================================================
+   STATISTIKOS BLOKAI
+   ========================================================= */
 
-    margin-top:6px;
-
-    font-size:14px;
-
-    color:#6b7280;
-
+.osk-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
 }
 
-/* ==========================================================
-   MODULE CARD
-========================================================== */
-
-.osk-card{
-
-    transition:.25s;
-
+.osk-stat {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+    min-height: 74px;
+    padding: 13px 15px;
+    background: #ffffff;
+    border: 1px solid var(--osk-border);
+    border-radius: 8px;
 }
 
-.osk-card:hover{
-
-    transform:translateY(-4px);
-
-    box-shadow:0 12px 28px rgba(0,0,0,.12);
-
+.osk-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    color: #ffffff;
+    border-radius: 50%;
+    font-size: 18px;
+    line-height: 1;
 }
 
-.osk-card-title{
-
-    margin:0 0 10px;
-
-    font-size:24px;
-
-    font-weight:700;
-
-    color:#1f2937;
-
+.osk-stat-blue {
+    background: var(--osk-blue);
 }
 
-.osk-card-description{
-
-    min-height:52px;
-
-    color:#667085;
-
-    line-height:1.5;
-
-    margin-bottom:18px;
-
+.osk-stat-green {
+    background: var(--osk-green);
 }
 
-.osk-card-status{
-
-    margin-bottom:16px;
-
+.osk-stat-grey {
+    background: #98a9bd;
 }
 
-.osk-status{
-
-    display:inline-block;
-
-    padding:8px 14px;
-
-    border-radius:8px;
-
-    font-size:14px;
-
-    font-weight:600;
-
+.osk-stat > div:last-child {
+    min-width: 0;
 }
 
-.osk-status-ok{
-
-    background:#dcfce7;
-
-    color:#166534;
-
+.osk-stat span:not(.icon-cube):not(.icon-check):not(.icon-calendar):not(.icon-info-circle) {
+    display: block;
+    color: var(--osk-muted);
+    font-size: 13px;
+    line-height: 1.25;
 }
 
-.osk-status-error{
-
-    background:#fee2e2;
-
-    color:#991b1b;
-
+.osk-stat strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--osk-text);
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 800;
+    overflow-wrap: anywhere;
 }
 
-.osk-card-version{
+/* =========================================================
+   MODULIŲ TINKLELIS
+   ========================================================= */
 
-    display:inline-block;
-
-    padding:6px 12px;
-
-    border-radius:8px;
-
-    background:#eef4ff;
-
-    color:#3056d3;
-
-    font-size:14px;
-
-    font-weight:600;
-
+.osk-module-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    margin: 0 0 18px;
 }
 
-/* ==========================================================
-   RESPONSIVE
-========================================================== */
+.osk-module-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 270px;
+    margin: 0;
+    padding: 17px 14px 15px;
+    overflow: hidden;
+    background: var(--osk-surface);
+    border: 1px solid var(--osk-border);
+    border-radius: 10px;
+    box-shadow: var(--osk-shadow);
+    float: none;
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease;
+}
 
-@media (max-width:1100px){
+.osk-module-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 11px 27px rgba(25, 40, 65, 0.11);
+}
 
-    .osk-topbar{
+/* =========================================================
+   MODULIO ANTRAŠTĖ IR IKONA
+   ========================================================= */
 
-        flex-direction:column;
+.osk-module-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+}
 
-        align-items:flex-start;
+.osk-module-head > div:last-child {
+    width: 100%;
+    min-width: 0;
+}
 
-        gap:20px;
+.osk-module-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    min-width: 50px;
+    max-width: 50px;
+    height: 50px;
+    min-height: 50px;
+    max-height: 50px;
+    margin: 0 auto 8px;
+    flex: 0 0 50px;
+    overflow: hidden;
+    border-radius: 11px;
+    font-size: 25px;
+    line-height: 1;
+    font-weight: 800;
+}
 
+.osk-module-icon img {
+    display: block;
+    width: 46px;
+    min-width: 46px;
+    max-width: 46px;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+    object-fit: contain;
+}
+
+.osk-module-icon > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    line-height: 1;
+}
+
+.osk-module-icon > span[class^="icon-"],
+.osk-module-icon > span[class*=" icon-"] {
+    font-size: 27px;
+}
+
+.osk-module-icon-text {
+    font-size: 18px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Open Graph */
+
+.osk-icon-og {
+    color: #ff4b25;
+    background: transparent;
+}
+
+/* Security */
+
+.osk-icon-security {
+    color: #ffffff;
+    background: var(--osk-red);
+}
+
+/* SEO */
+
+.osk-icon-seo {
+    color: #ffffff;
+    background: #f38a18;
+}
+
+/* Komunikacija */
+
+.osk-icon-communication {
+    color: #ffffff;
+    background: var(--osk-turquoise);
+}
+
+/* Events */
+
+.osk-icon-events {
+    color: #ffffff;
+    background: var(--osk-purple);
+}
+
+/* Diagnostics */
+
+.osk-icon-diagnostics {
+    color: #ffffff;
+    background: #2f70ca;
+}
+
+/* Updates */
+
+.osk-icon-updates {
+    color: #ffffff;
+    background: var(--osk-green);
+}
+
+.osk-module-head h3 {
+    margin: 0;
+    color: var(--osk-text);
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 750;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.osk-version-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+    padding: 3px 7px;
+    color: #174d9d;
+    background: #eaf1fb;
+    border-radius: 4px;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+}
+
+/* =========================================================
+   MODULIO BŪSENA
+   ========================================================= */
+
+.osk-module-status {
+    display: flex;
+    align-items: center;
+    min-height: 22px;
+    margin: 12px 0 9px;
+    padding: 0 0 9px;
+    border-bottom: 1px solid var(--osk-border-soft);
+}
+
+.osk-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 800;
+}
+
+.osk-status::before {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    min-width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 900;
+}
+
+.osk-module-card.is-active .osk-status,
+.osk-status-ok {
+    color: var(--osk-green);
+    background: transparent;
+}
+
+.osk-module-card.is-active .osk-status::before,
+.osk-status-ok::before {
+    content: "✓";
+}
+
+.osk-module-card.is-inactive .osk-status,
+.osk-module-card.is-missing .osk-status,
+.osk-status-error {
+    color: var(--osk-orange);
+    background: transparent;
+}
+
+.osk-module-card.is-inactive .osk-status::before,
+.osk-module-card.is-missing .osk-status::before,
+.osk-status-error::before {
+    content: "!";
+}
+
+/* =========================================================
+   MODULIO INFORMACINĖS EILUTĖS
+   ========================================================= */
+
+.osk-module-lines {
+    flex: 1 1 auto;
+    min-height: 58px;
+    margin: 0 0 13px;
+}
+
+.osk-module-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 4px 0;
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.osk-module-line span {
+    color: #263244;
+    overflow-wrap: anywhere;
+}
+
+.osk-module-line strong {
+    color: var(--osk-muted);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   VALDYTI / TIKRINTI MYGTUKAS
+   ========================================================= */
+
+.osk-card-button,
+.osk-card-button:visited {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    margin: auto 0 0;
+    padding: 9px 10px;
+    color: var(--osk-blue);
+    background: transparent;
+    border: 1px solid #cfd7e1;
+    border-radius: 6px;
+    box-shadow: none;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.15;
+    font-weight: 600;
+    transition:
+        color 0.18s ease,
+        border-color 0.18s ease,
+        background-color 0.18s ease;
+}
+
+.osk-card-button:hover,
+.osk-card-button:focus {
+    color: var(--osk-blue-dark);
+    background: #f7faff;
+    border-color: #9fb1c6;
+}
+
+.osk-card-button.disabled {
+    color: #a1a9b4;
+    background: transparent;
+    border-color: #dde2e8;
+    box-shadow: none;
+    cursor: default;
+    pointer-events: none;
+}
+
+/* =========================================================
+   APATINIAI BLOKAI
+   ========================================================= */
+
+.osk-bottom-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1fr 1.2fr;
+    align-items: stretch;
+    gap: 14px;
+    width: 100%;
+    margin: 0;
+    clear: both;
+}
+
+.osk-panel {
+    min-width: 0;
+    padding: 18px;
+    background: var(--osk-surface);
+    border: 1px solid var(--osk-border);
+    border-radius: 10px;
+    box-shadow: var(--osk-shadow);
+}
+
+.osk-panel h3 {
+    margin: 0 0 14px;
+    color: var(--osk-text);
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 800;
+}
+
+/* =========================================================
+   GREITI VEIKSMAI
+   ========================================================= */
+
+.osk-action,
+.osk-action:visited {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    margin: 0 0 8px;
+    padding: 9px 12px;
+    color: var(--osk-blue);
+    background: #ffffff;
+    border: 1px solid var(--osk-border);
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.osk-action:last-child {
+    margin-bottom: 0;
+}
+
+.osk-action:hover,
+.osk-action:focus {
+    color: var(--osk-blue-dark);
+    background: #f7faff;
+    border-color: #b7c4d3;
+}
+
+.osk-action > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    min-width: 19px;
+    height: 19px;
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* =========================================================
+   SISTEMOS BŪSENA
+   ========================================================= */
+
+.osk-system-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--osk-border-soft);
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.osk-system-row > span {
+    color: var(--osk-text);
+}
+
+.osk-system-row > strong {
+    color: var(--osk-text);
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.osk-system-row > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: #ffffff;
+    background: var(--osk-green);
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    font-style: normal;
+    font-weight: 900;
+}
+
+/* =========================================================
+   PASKUTINĖ VEIKLA
+   ========================================================= */
+
+.osk-activity-item {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--osk-border-soft);
+}
+
+.osk-activity-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: #ffffff;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 900;
+}
+
+.osk-activity-item.is-success .osk-activity-icon {
+    background: var(--osk-green);
+}
+
+.osk-activity-item.is-info .osk-activity-icon {
+    background: var(--osk-blue);
+}
+
+.osk-activity-item.is-warning .osk-activity-icon {
+    background: var(--osk-orange);
+}
+
+.osk-activity-item > div {
+    min-width: 0;
+}
+
+.osk-activity-item strong {
+    display: block;
+    color: var(--osk-text);
+    font-size: 13px;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.osk-activity-item small {
+    display: block;
+    margin-top: 2px;
+    color: var(--osk-muted);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.osk-activity-item time {
+    color: var(--osk-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   APATINIŲ BLOKŲ MYGTUKAI
+   ========================================================= */
+
+.osk-panel-button,
+.osk-panel-button:visited {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    margin-top: 12px;
+    padding: 9px 12px;
+    color: var(--osk-blue);
+    background: transparent;
+    border: 1px solid #cfd7e1;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.15;
+    font-weight: 650;
+}
+
+.osk-panel-button:hover,
+.osk-panel-button:focus {
+    color: var(--osk-blue-dark);
+    background: #f7faff;
+    border-color: #9fb1c6;
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.osk-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    padding: 20px 0 2px;
+    color: var(--osk-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.osk-footer strong {
+    color: var(--osk-blue);
+}
+
+/* =========================================================
+   PRISITAIKYMAS
+   ========================================================= */
+
+@media (max-width: 1450px) {
+    .osk-module-grid {
+        gap: 10px;
     }
 
-    .osk-hero{
-
-        flex-direction:column;
-
-        align-items:flex-start;
-
+    .osk-module-card {
+        padding-right: 11px;
+        padding-left: 11px;
     }
 
-    .osk-hero-right{
-
-        grid-template-columns:repeat(2,1fr);
-
-        width:100%;
-
+    .osk-module-head h3 {
+        font-size: 14px;
     }
 
+    .osk-module-line {
+        font-size: 11px;
+    }
 }
 
-@media (max-width:700px){
+@media (max-width: 1200px) {
+    .osk-module-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
 
-    .osk-grid{
-
-        grid-template-columns:1fr;
-
+@media (max-width: 1000px) {
+    .osk-topbar {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
-    .osk-hero-right{
-
-        grid-template-columns:1fr;
-
+    .osk-top-actions {
+        justify-content: flex-start;
     }
 
+    .osk-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .osk-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .oskaraz-suite {
+        padding: 10px;
+    }
+
+    .osk-topbar,
+    .osk-hero {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    .osk-brand-title {
+        font-size: 22px;
+    }
+
+    .osk-brand-logo {
+        width: 50px;
+        min-width: 50px;
+        max-width: 50px;
+        height: 50px;
+        min-height: 50px;
+        max-height: 50px;
+        flex-basis: 50px;
+    }
+
+    .osk-hero-main {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .osk-hero-logo {
+        width: 90px;
+        min-width: 90px;
+        max-width: 90px;
+        height: 78px;
+        min-height: 78px;
+        max-height: 78px;
+        flex-basis: 90px;
+    }
+
+    .osk-module-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .osk-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 520px) {
+    .osk-stats,
+    .osk-module-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .osk-top-actions {
+        width: 100%;
+    }
+
+    .osk-badge,
+    .osk-button {
+        flex: 1 1 auto;
+    }
+
+    .osk-system-row {
+        grid-template-columns: minmax(0, 1fr) auto 18px;
+    }
+
+    .osk-activity-item {
+        grid-template-columns: 28px minmax(0, 1fr);
+    }
+
+    .osk-activity-item time {
+        grid-column: 2;
+    }
 }
