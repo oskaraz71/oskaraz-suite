@@ -6,7 +6,6 @@
 
 defined('_JEXEC') or die;
 
-use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Uri\Uri;
 use Oskaraz\Component\OskarazSuite\Administrator\Helper\DashboardHelper;
 use Oskaraz\Component\OskarazSuite\Administrator\Service\ModuleRegistry;
@@ -19,6 +18,9 @@ $modules = ModuleRegistry::getModules();
  */
 $logo = Uri::root()
     . 'administrator/components/com_oskarazsuite/media/images/logo.svg';
+
+$iconBase = Uri::root()
+    . 'administrator/components/com_oskarazsuite/media/images/icons/';
 
 $componentVersion = (string) ($environment['component_version'] ?? '0.0.0');
 $joomlaVersion   = (string) ($environment['joomla'] ?? '—');
@@ -300,7 +302,19 @@ foreach ($modules as $module) {
                         ); ?>"
                     >
 
-                        <?php if ($iconType === 'logo') : ?>
+                        <?php if ($iconType === 'image') : ?>
+
+                            <img
+                                src="<?= htmlspecialchars(
+                                    $iconBase . $icon,
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ); ?>"
+                                alt=""
+                                aria-hidden="true"
+                            >
+
+                        <?php elseif ($iconType === 'logo') : ?>
 
                             <img
                                 src="<?= htmlspecialchars(

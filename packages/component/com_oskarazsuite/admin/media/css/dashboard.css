@@ -360,16 +360,20 @@ body.com_oskarazsuite {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    min-width: 50px;
-    max-width: 50px;
-    height: 50px;
-    min-height: 50px;
-    max-height: 50px;
-    margin: 0 auto 8px;
-    flex: 0 0 50px;
-    overflow: hidden;
-    border-radius: 11px;
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
+    margin: 0 auto 10px;
+    padding: 0;
+    flex: 0 0 64px;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     font-size: 25px;
     line-height: 1;
     font-weight: 800;
@@ -377,13 +381,16 @@ body.com_oskarazsuite {
 
 .osk-module-icon img {
     display: block;
-    width: 46px;
-    min-width: 46px;
-    max-width: 46px;
-    height: 46px;
-    min-height: 46px;
-    max-height: 46px;
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+    height: 64px;
+    min-height: 64px;
+    max-height: 64px;
     object-fit: contain;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 }
 
 .osk-module-icon > span {
@@ -406,53 +413,19 @@ body.com_oskarazsuite {
     text-transform: uppercase;
 }
 
-/* Open Graph */
+/* SVG ikonų skaidrumas */
 
-.osk-icon-og {
-    color: #ff4b25;
-    background: transparent;
-}
-
-/* Security */
-
-.osk-icon-security {
-    color: #ffffff;
-    background: var(--osk-red);
-}
-
-/* SEO */
-
-.osk-icon-seo {
-    color: #ffffff;
-    background: #f38a18;
-}
-
-/* Komunikacija */
-
-.osk-icon-communication {
-    color: #ffffff;
-    background: var(--osk-turquoise);
-}
-
-/* Events */
-
-.osk-icon-events {
-    color: #ffffff;
-    background: var(--osk-purple);
-}
-
-/* Diagnostics */
-
-.osk-icon-diagnostics {
-    color: #ffffff;
-    background: #2f70ca;
-}
-
-/* Updates */
-
+.osk-icon-og,
+.osk-icon-security,
+.osk-icon-seo,
+.osk-icon-communication,
+.osk-icon-events,
+.osk-icon-diagnostics,
 .osk-icon-updates {
-    color: #ffffff;
-    background: var(--osk-green);
+    color: inherit;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 }
 
 .osk-module-head h3 {

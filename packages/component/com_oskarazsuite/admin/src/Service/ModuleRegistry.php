@@ -13,13 +13,15 @@ final class ModuleRegistry
     public static function getModules(): array
     {
         return [
+
             [
                 'id'          => 'opengraph',
                 'title'       => 'Open Graph',
                 'type'        => 'plugin',
                 'folder'      => 'system',
                 'element'     => 'oskarazopengraph',
-                'icon'        => 'osk',
+                'iconType'    => 'image',
+                'icon'        => 'opengraph.svg',
                 'iconClass'   => 'osk-icon-og',
                 'description' => 'Open Graph, Twitter Cards ir Canonical URL.',
                 'lines'       => [
@@ -35,7 +37,8 @@ final class ModuleRegistry
                 'type'        => 'plugin',
                 'folder'      => 'system',
                 'element'     => 'oskarazsecurity',
-                'icon'        => '🛡',
+                'iconType'    => 'image',
+                'icon'        => 'security.svg',
                 'iconClass'   => 'osk-icon-security',
                 'description' => 'Svetainės saugumo stebėsena.',
                 'lines'       => [
@@ -51,7 +54,8 @@ final class ModuleRegistry
                 'type'        => 'plugin',
                 'folder'      => 'system',
                 'element'     => 'oskarazseo',
-                'icon'        => 'SEO',
+                'iconType'    => 'image',
+                'icon'        => 'seo.svg',
                 'iconClass'   => 'osk-icon-seo',
                 'description' => 'SEO analizė ir optimizavimas.',
                 'lines'       => [
@@ -60,28 +64,30 @@ final class ModuleRegistry
                 ],
                 'button'      => 'Valdyti',
             ],
+
             [
-    'id'          => 'communication',
-    'title'       => 'Komunikacija',
-    'type'        => 'component',
-    'element'     => 'com_memberreminders',
-    'iconType'    => 'class',
-    'icon'        => 'icon-envelope',
-    'iconClass'   => 'osk-icon-communication',
-    'description' => 'Narių komunikacija, šablonai ir kampanijos.',
-    'lines'       => [
-        'Šablonai'  => '—',
-        'Kampanijos' => '—',
-    ],
-    'button'      => 'Valdyti',
-],
+                'id'          => 'communication',
+                'title'       => 'Komunikacija',
+                'type'        => 'component',
+                'element'     => 'com_memberreminders',
+                'iconType'    => 'image',
+                'icon'        => 'communication.svg',
+                'iconClass'   => 'osk-icon-communication',
+                'description' => 'Narių komunikacija, šablonai ir kampanijos.',
+                'lines'       => [
+                    'Šablonai'   => '—',
+                    'Kampanijos' => '—',
+                ],
+                'button'      => 'Valdyti',
+            ],
 
             [
                 'id'          => 'events',
                 'title'       => 'Events',
                 'type'        => 'component',
                 'element'     => 'com_jevents',
-                'icon'        => '📅',
+                'iconType'    => 'image',
+                'icon'        => 'events.svg',
                 'iconClass'   => 'osk-icon-events',
                 'description' => 'JEvents renginių ir kalendoriaus integracija.',
                 'lines'       => [
@@ -96,7 +102,8 @@ final class ModuleRegistry
                 'title'       => 'Diagnostics',
                 'type'        => 'component',
                 'element'     => 'com_oskarazdiagnostics',
-                'icon'        => '🔧',
+                'iconType'    => 'image',
+                'icon'        => 'diagnostics.svg',
                 'iconClass'   => 'osk-icon-diagnostics',
                 'description' => 'Sistemos diagnostika.',
                 'lines'       => [
@@ -111,7 +118,8 @@ final class ModuleRegistry
                 'title'       => 'Updates',
                 'type'        => 'component',
                 'element'     => 'com_joomlaupdate',
-                'icon'        => '↻',
+                'iconType'    => 'image',
+                'icon'        => 'updates.svg',
                 'iconClass'   => 'osk-icon-updates',
                 'description' => 'Atnaujinimų ir pranešimų būsena.',
                 'lines'       => [
@@ -120,6 +128,7 @@ final class ModuleRegistry
                 ],
                 'button'      => 'Tikrinti',
             ],
+
         ];
     }
 }
