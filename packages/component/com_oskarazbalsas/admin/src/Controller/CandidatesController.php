@@ -1,0 +1,2 @@
+<?php
+namespace Oskaraz\Component\OskarazBalsas\Administrator\Controller; defined('_JEXEC') or die; use Joomla\CMS\MVC\Controller\AdminController; final class CandidatesController extends AdminController { public function getModel($name='Candidate',$prefix='Administrator',$config=['ignore_request'=>true]){return parent::getModel($name,$prefix,$config);} }

@@ -6,6 +6,15 @@ defined('_JEXEC') or die;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Uri\Uri;
+
+$document = Factory::getDocument();
+
+$document->addStyleSheet(
+    Uri::root() .
+    'administrator/components/com_memberreminders/media/css/admin.css'
+);
 
 class DisplayController extends BaseController
 {
@@ -21,13 +30,32 @@ class DisplayController extends BaseController
     }
 
     public function saveTemplate(): void
-    {
-        Session::checkToken('post') or die('Invalid Token');
-        $model = $this->getModel('Reminders', 'Administrator');
-        $model->saveTemplate($this->input->post->getArray());
-        $this->app->enqueueMessage('Šablonas išsaugotas.');
-        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=templates', false));
-    }
+{
+    Session::checkToken('post') or die('Invalid Token');
+
+    $data = $this->input->post->getArray();
+
+    /*
+     * Redaktoriaus HTML būtina paimti RAW režimu,
+     * kad Joomla įvesties filtras nepašalintų <p>, <br>, nuorodų ir kt.
+     */
+    $data['template_body'] = $this->input->post->getRaw(
+        'template_body',
+        ''
+    );
+
+    $model = $this->getModel('Reminders', 'Administrator');
+    $model->saveTemplate($data);
+
+    $this->app->enqueueMessage('Šablonas išsaugotas.');
+
+    $this->setRedirect(
+        Route::_(
+            'index.php?option=com_memberreminders&tab=templates',
+            false
+        )
+    );
+}
 
     public function saveSettings(): void
     {

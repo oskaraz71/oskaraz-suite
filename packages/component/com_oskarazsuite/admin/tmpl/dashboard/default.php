@@ -9,6 +9,8 @@ defined('_JEXEC') or die;
 use Joomla\CMS\Uri\Uri;
 use Oskaraz\Component\OskarazSuite\Administrator\Helper\DashboardHelper;
 use Oskaraz\Component\OskarazSuite\Administrator\Service\ModuleRegistry;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 
 $modules = ModuleRegistry::getModules();
 
@@ -99,25 +101,31 @@ foreach ($modules as $module) {
             >
 
             <div>
-                <div class="osk-brand-title">
-                    OSKARAZ SUITE
-                </div>
+               <div class="osk-brand-title">
+    <?= Text::_('COM_OSKARAZSUITE_CONSOLE_TITLE'); ?>
+</div>
 
-                <div class="osk-brand-subtitle">
-                    Sprendimo Kodas
-                </div>
+<div class="osk-brand-subtitle">
+    <?= Text::_('COM_OSKARAZSUITE_CONSOLE_SUBTITLE'); ?>
+</div>
             </div>
         </div>
 
         <div class="osk-top-actions">
 
-            <span class="osk-badge">
-                v<?= htmlspecialchars(
-                    $componentVersion,
-                    ENT_QUOTES,
-                    'UTF-8'
-                ); ?>
-            </span>
+            <a
+    href="<?= Route::_(
+        'index.php?option=com_oskarazsuite&view=about'
+    ); ?>"
+    class="osk-badge osk-badge-link"
+    title="<?= Text::_('COM_OSKARAZSUITE_OPEN_ABOUT'); ?>"
+>
+    v<?= htmlspecialchars(
+        $componentVersion,
+        ENT_QUOTES,
+        'UTF-8'
+    ); ?>
+</a>
 
             <span class="osk-badge">
                 Joomla <?= htmlspecialchars(
@@ -164,16 +172,15 @@ foreach ($modules as $module) {
 
             <div class="osk-hero-copy">
 
-                <h1>OSKARAZ SUITE</h1>
+    <h1><?= Text::_('COM_OSKARAZSUITE_PRODUCT_NAME'); ?></h1>
 
-                <h2>Sprendimo Kodas</h2>
+    <h2><?= Text::_('COM_OSKARAZSUITE_HERO_SUBTITLE'); ?></h2>
 
-                <p>
-                    Sveiki atvykę į Oskaraz Suite –
-                    jūsų Joomla įrankių rinkinį.
-                </p>
+    <p>
+        <?= Text::_('COM_OSKARAZSUITE_HERO_DESCRIPTION'); ?>
+    </p>
 
-            </div>
+</div>
 
         </div>
 

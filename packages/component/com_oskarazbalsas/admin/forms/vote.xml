@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <fieldset name="details" label="COM_OSKARAZBALSAS_FIELDSET_DETAILS">
+    <field name="id" type="hidden" />
+    <field name="questions_json" type="hidden" filter="raw" />
+    <field name="title" type="text" label="JGLOBAL_TITLE" required="true" size="60" />
+    <field name="alias" type="text" label="JFIELD_ALIAS_LABEL" size="60" />
+    <field name="description" type="editor" label="JGLOBAL_DESCRIPTION" buttons="true" filter="safehtml" />
+    <field name="vote_type" type="list" label="COM_OSKARAZBALSAS_FIELD_TYPE" default="poll" required="true">
+      <option value="poll">COM_OSKARAZBALSAS_TYPE_POLL</option>
+      <option value="vote">COM_OSKARAZBALSAS_TYPE_VOTE</option>
+      <option value="election">COM_OSKARAZBALSAS_TYPE_ELECTION</option>
+    </field>
+    <field name="visibility" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_FIELD_SECRET" default="secret">
+      <option value="open">JNO</option>
+      <option value="secret">JYES</option>
+    </field>
+    <field name="voting_mode" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_FIELD_VOTING_MODE" default="automatic" required="true">
+      <option value="automatic">COM_OSKARAZBALSAS_MODE_AUTOMATIC</option>
+      <option value="manual">COM_OSKARAZBALSAS_MODE_MANUAL</option>
+    </field>
+    <field name="results_mode" type="list" label="COM_OSKARAZBALSAS_FIELD_RESULTS_MODE" default="after_close">
+      <option value="live">COM_OSKARAZBALSAS_RESULTS_LIVE</option>
+      <option value="after_close">COM_OSKARAZBALSAS_RESULTS_AFTER_CLOSE</option>
+      <option value="admin_only">COM_OSKARAZBALSAS_RESULTS_ADMIN_ONLY</option>
+    </field>
+    <field name="starts_at" type="calendar" label="COM_OSKARAZBALSAS_FIELD_START" showtime="true" filter="user_utc" translateformat="true" />
+    <field name="ends_at" type="calendar" label="COM_OSKARAZBALSAS_FIELD_END" showtime="true" filter="user_utc" translateformat="true" />
+    <field name="state" type="list" label="JSTATUS" default="draft" readonly="true">
+      <option value="draft">COM_OSKARAZBALSAS_STATE_DRAFT</option>
+      <option value="ready">COM_OSKARAZBALSAS_STATE_READY</option>
+      <option value="test">COM_OSKARAZBALSAS_STATE_TEST</option>
+      <option value="active">COM_OSKARAZBALSAS_STATE_ACTIVE</option>
+      <option value="paused">COM_OSKARAZBALSAS_STATE_PAUSED</option>
+      <option value="finished">COM_OSKARAZBALSAS_STATE_FINISHED</option>
+      <option value="archived">COM_OSKARAZBALSAS_STATE_ARCHIVED</option>
+    </field>
+  </fieldset>
+  <fieldset name="voters" label="COM_OSKARAZBALSAS_FIELDSET_VOTERS">
+    <field name="user_groups" type="usergrouplist" label="COM_OSKARAZBALSAS_FIELD_USER_GROUPS" description="COM_OSKARAZBALSAS_FIELD_USER_GROUPS_DESC" multiple="true" size="10" />
+    <field name="voters_text" type="textarea" label="COM_OSKARAZBALSAS_FIELD_VOTER_EMAILS" description="COM_OSKARAZBALSAS_FIELD_VOTER_EMAILS_DESC" rows="10" filter="raw" />
+    <field name="voters_csv" type="file" label="COM_OSKARAZBALSAS_FIELD_VOTERS_CSV" description="COM_OSKARAZBALSAS_FIELD_VOTERS_CSV_DESC" accept=".csv,text/csv" />
+  </fieldset>
+</form>

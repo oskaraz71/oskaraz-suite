@@ -99,7 +99,7 @@ class RemindersModel extends BaseDatabaseModel
             'login_url' => 'https://demokratai.online/prisijungti',
             'reset_url' => 'https://demokratai.online/prisijungti?view=reset',
             'default_password' => 'Mano1Partija',
-            'default_limit' => '25',
+            'default_limit' => 'all',
             'allowed_groups' => '8',
         ];
     }
@@ -128,7 +128,7 @@ class RemindersModel extends BaseDatabaseModel
             'login_url' => trim((string)($data['login_url'] ?? '')),
             'reset_url' => trim((string)($data['reset_url'] ?? '')),
             'default_password' => (string)($data['default_password'] ?? ''),
-            'default_limit' => (string)($data['default_limit'] ?? '25'),
+            'default_limit' => (string)($data['default_limit'] ?? 'all'),
             'allowed_groups' => implode(',', array_map('intval', $allowed)),
         ];
         foreach ($values as $k=>$v) {
@@ -187,26 +187,125 @@ class RemindersModel extends BaseDatabaseModel
     public function saveTemplate(array $data): void
     {
         $db = $this->getDatabase();
-        $id = (int)($data['template_id'] ?? 0);
-        $title = trim((string)($data['template_title'] ?? 'Redaguojamas laiškas'));
-        $alias = trim((string)($data['template_alias'] ?? '')) ?: preg_replace('/[^a-z0-9_]+/i', '_', strtolower($title));
-        $subject = trim((string)($data['subject'] ?? ''));
-        $body = (string)($data['body'] ?? '');
+
+        $id = (int) ($data['template_id'] ?? $data['id'] ?? 0);
+        $title = trim((string) ($data['template_title'] ?? $data['title'] ?? 'Redaguojamas laiškas'));
+        $subject = trim((string) ($data['subject'] ?? ''));
+
+        $submittedAlias = trim((string) ($data['template_alias'] ?? $data['alias'] ?? ''));
+        $alias = $submittedAlias !== ''
+            ? $submittedAlias
+            : (string) preg_replace('/[^a-z0-9_]+/i', '_', strtolower($title));
+
+        if ($alias === '') {
+            $alias = 'custom_template';
+        }
+
+        $body = (string) ($data['template_body'] ?? $data['body'] ?? '');
+        $body = $this->normaliseTemplateBody($body);
+
         $now = Factory::getDate()->toSql();
+
         if ($id > 0) {
             $fields = [
-                $db->quoteName('title') . '=' . $db->quote($title),
-                $db->quoteName('alias') . '=' . $db->quote($alias),
-                $db->quoteName('subject') . '=' . $db->quote($subject),
-                $db->quoteName('body') . '=' . $db->quote($body),
-                $db->quoteName('modified') . '=' . $db->quote($now),
+                $db->quoteName('title') . ' = ' . $db->quote($title),
+                $db->quoteName('alias') . ' = ' . $db->quote($alias),
+                $db->quoteName('subject') . ' = ' . $db->quote($subject),
+                $db->quoteName('body') . ' = ' . $db->quote($body),
+                $db->quoteName('modified') . ' = ' . $db->quote($now),
             ];
-            $db->setQuery($db->getQuery(true)->update($db->quoteName('#__memberreminders_templates'))->set($fields)->where('id=' . $id))->execute();
-        } else {
-            $columns = ['title','alias','subject','body','is_system','published','created','modified'];
-            $values = [$db->quote($title),$db->quote($alias),$db->quote($subject),$db->quote($body),0,1,$db->quote($now),$db->quote($now)];
-            $db->setQuery($db->getQuery(true)->insert($db->quoteName('#__memberreminders_templates'))->columns($db->quoteName($columns))->values(implode(',', $values)))->execute();
+
+            $query = $db->getQuery(true)
+                ->update($db->quoteName('#__memberreminders_templates'))
+                ->set($fields)
+                ->where($db->quoteName('id') . ' = ' . $id);
+
+            $db->setQuery($query)->execute();
+
+            return;
         }
+
+        $columns = [
+            'title',
+            'alias',
+            'subject',
+            'body',
+            'is_system',
+            'published',
+            'created',
+            'modified',
+        ];
+
+        $values = [
+            $db->quote($title),
+            $db->quote($alias),
+            $db->quote($subject),
+            $db->quote($body),
+            0,
+            1,
+            $db->quote($now),
+            $db->quote($now),
+        ];
+
+        $query = $db->getQuery(true)
+            ->insert($db->quoteName('#__memberreminders_templates'))
+            ->columns($db->quoteName($columns))
+            ->values(implode(',', $values));
+
+        $db->setQuery($query)->execute();
+    }
+
+    private function normaliseTemplateBody(string $body): string
+    {
+        $body = str_replace("\0", '', $body);
+        $body = trim($body);
+
+        if ($body === '') {
+            return '';
+        }
+
+        if (preg_match('/<(p|div|table|ul|ol|li|h[1-6]|blockquote|pre)\\b/i', $body)) {
+            return $body;
+        }
+
+        if (preg_match('/<br\\s*\\/?>/i', $body)) {
+            $parts = preg_split('/(?:\\s*<br\\s*\\/?>\\s*){2,}/i', $body) ?: [];
+            $paragraphs = [];
+
+            foreach ($parts as $part) {
+                $part = trim($part);
+
+                if ($part === '') {
+                    continue;
+                }
+
+                $paragraphs[] = '<p>' . $part . '</p>';
+            }
+
+            return $paragraphs !== [] ? implode("\n", $paragraphs) : $body;
+        }
+
+        $plain = str_replace(["\r\n", "\r"], "\n", $body);
+        $parts = preg_split('/\n{2,}/', $plain) ?: [];
+        $paragraphs = [];
+
+        foreach ($parts as $part) {
+            $part = trim($part);
+
+            if ($part === '') {
+                continue;
+            }
+
+            $escaped = htmlspecialchars(
+                $part,
+                ENT_QUOTES | ENT_SUBSTITUTE,
+                'UTF-8'
+            );
+
+            $paragraphs[] = '<p>' . nl2br($escaped, false) . '</p>';
+        }
+
+        return $paragraphs !== [] ? implode("\n", $paragraphs) : $body;
     }
 
     public function copyTemplate(int $id): void
@@ -345,8 +444,27 @@ class RemindersModel extends BaseDatabaseModel
 
     public function getPreview(array $input): array
     {
-        $s = $this->getSettings();
-        return $this->getRecipients($input['filter'] ?? 'never_logged', trim((string)($input['username'] ?? '')), max(1,(int)($input['days'] ?? 90)), $this->normalizeLimit($input['limit'] ?? $s['default_limit']), !empty($input['only_not_sent']), (int)($input['group_id'] ?? 0), $this->getSelectedTemplate($input)['alias'] ?? $this->defaultTemplateKey);
+        $settings = $this->getSettings();
+
+        $filter = (string) ($input['filter'] ?? 'all');
+        $username = trim((string) ($input['username'] ?? ''));
+        $days = max(1, (int) ($input['days'] ?? 90));
+        $limit = $this->normalizeLimit($input['limit'] ?? $settings['default_limit']);
+        $onlyNotSent = isset($input['only_not_sent'])
+            && (string) $input['only_not_sent'] === '1';
+        $groupId = (int) ($input['group_id'] ?? 0);
+        $template = $this->getSelectedTemplate($input);
+        $templateKey = (string) ($template['alias'] ?? $this->defaultTemplateKey);
+
+        return $this->getRecipients(
+            $filter,
+            $username,
+            $days,
+            $limit,
+            $onlyNotSent,
+            $groupId,
+            $templateKey
+        );
     }
 public function sendTestEmail(array $input, string $testEmail): bool
 {
@@ -397,7 +515,22 @@ public function sendTestEmail(array $input, string $testEmail): bool
         $eventVars = $this->getEventVars($input);
         $templateKey = (string)($tpl['alias'] ?? $this->defaultTemplateKey);
         $limit = $this->normalizeLimit($input['limit'] ?? $s['default_limit']);
-        $recipients = $this->getRecipients($input['filter'] ?? 'never_logged', trim((string)($input['username'] ?? '')), max(1,(int)($input['days'] ?? 90)), $limit, !empty($input['only_not_sent']), (int)($input['group_id'] ?? 0), $templateKey);
+        $filter = (string) ($input['filter'] ?? 'all');
+        $username = trim((string) ($input['username'] ?? ''));
+        $days = max(1, (int) ($input['days'] ?? 90));
+        $onlyNotSent = isset($input['only_not_sent'])
+            && (string) $input['only_not_sent'] === '1';
+        $groupId = (int) ($input['group_id'] ?? 0);
+
+        $recipients = $this->getRecipients(
+            $filter,
+            $username,
+            $days,
+            $limit,
+            $onlyNotSent,
+            $groupId,
+            $templateKey
+        );
         $report = ['found'=>count($recipients),'limit'=>$limit===0?'Visi':$limit,'sent'=>0,'failed'=>0,'rows'=>[]];
         $config = Factory::getConfig();
         $fromEmail = (string)$config->get('mailfrom');
@@ -433,10 +566,55 @@ public function sendTestEmail(array $input, string $testEmail): bool
             $q->where('u.id NOT IN (' . $sub . ')');
         }
         switch ($filter) {
-            case 'old_login': $date=Factory::getDate('-'.$days.' days')->toSql(); $q->where('u.lastvisitDate < ' . $db->quote($date))->where('u.lastvisitDate <> ' . $db->quote('0000-00-00 00:00:00')); break;
-            case 'default_password': break;
-            case 'username': $q->where('u.username=' . $db->quote($username)); break;
-            default: $q->where('(u.lastvisitDate IS NULL OR u.lastvisitDate=' . $db->quote('0000-00-00 00:00:00') . ')');
+            case 'all':
+                // Papildomo vartotojų filtro netaikome.
+                break;
+
+            case 'old_login':
+                $date = Factory::getDate('-' . $days . ' days')->toSql();
+                $q->where(
+                    $db->quoteName('u.lastvisitDate') . ' < ' . $db->quote($date)
+                )->where(
+                    $db->quoteName('u.lastvisitDate')
+                    . ' <> '
+                    . $db->quote('0000-00-00 00:00:00')
+                );
+                break;
+
+            case 'default_password':
+                // Slaptažodžio maiša tikrinama PHP pusėje po SQL užklausos.
+                break;
+
+            case 'username':
+                if ($username === '') {
+                    return [];
+                }
+
+                $q->where(
+                    $db->quoteName('u.username')
+                    . ' LIKE '
+                    . $db->quote(
+                        '%' . $db->escape($username, true) . '%',
+                        false
+                    )
+                );
+                break;
+
+            case 'never_logged':
+                $q->where(
+                    '('
+                    . $db->quoteName('u.lastvisitDate')
+                    . ' IS NULL OR '
+                    . $db->quoteName('u.lastvisitDate')
+                    . ' = '
+                    . $db->quote('0000-00-00 00:00:00')
+                    . ')'
+                );
+                break;
+
+            default:
+                // Nežinomas filtras traktuojamas kaip „Visi“.
+                break;
         }
         $q->order('u.name ASC'); $db->setQuery($q); $rows=$db->loadObjectList() ?: [];
         if ($filter === 'default_password') { $pwd = $this->getSettings()['default_password']; $rows = array_values(array_filter($rows, fn($r)=>UserHelper::verifyPassword($pwd,$r->password,(int)$r->id))); }

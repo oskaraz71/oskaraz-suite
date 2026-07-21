@@ -8,11 +8,14 @@ namespace Oskaraz\Component\OskarazSuite\Administrator\Service;
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Factory;
+use Joomla\Database\DatabaseInterface;
+
 final class ModuleRegistry
 {
     public static function getModules(): array
     {
-        return [
+        $modules = [
 
             [
                 'id'          => 'opengraph',
@@ -114,6 +117,22 @@ final class ModuleRegistry
             ],
 
             [
+                'id'          => 'obalsas',
+                'title'       => 'oBalsas',
+                'type'        => 'component',
+                'element'     => 'com_oskarazbalsas',
+                'iconType'    => 'image',
+                'icon'        => 'obalsas.svg',
+                'iconClass'   => 'osk-icon-obalsas',
+                'description' => 'Elektroninių balsavimų, apklausų ir rinkimų sistema.',
+                'lines'       => [
+                    'Balsavimai' => 'Ready',
+                    'Apklausos'  => 'Ready',
+                ],
+                'button'      => 'Valdyti',
+            ],
+
+            [
                 'id'          => 'updates',
                 'title'       => 'Updates',
                 'type'        => 'component',
@@ -130,5 +149,44 @@ final class ModuleRegistry
             ],
 
         ];
+
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $visibleModules = [];
+
+        foreach ($modules as $module) {
+            $query = $db->getQuery(true)
+                ->select([
+                    $db->quoteName('extension_id'),
+                    $db->quoteName('enabled'),
+                ])
+                ->from($db->quoteName('#__extensions'))
+                ->where($db->quoteName('type') . ' = :type')
+                ->where($db->quoteName('element') . ' = :element')
+                ->bind(':type', $module['type'])
+                ->bind(':element', $module['element']);
+
+            if ($module['type'] === 'plugin') {
+                $query
+                    ->where($db->quoteName('folder') . ' = :folder')
+                    ->bind(':folder', $module['folder']);
+            }
+
+            $db->setQuery($query);
+            $extension = $db->loadObject();
+
+            // Neįdiegtų programų kortelių nerodome.
+            if (!$extension) {
+                continue;
+            }
+
+            $module['installed'] = true;
+            $module['enabled']   = (bool) $extension->enabled;
+            $module['active']    = (bool) $extension->enabled;
+            $module['status']    = $extension->enabled ? 'active' : 'inactive';
+
+            $visibleModules[] = $module;
+        }
+
+        return $visibleModules;
     }
 }

@@ -1,0 +1,2 @@
+<?php defined('_JEXEC') or die; use Joomla\CMS\HTML\HTMLHelper; use Joomla\CMS\Router\Route; HTMLHelper::_('behavior.formvalidator');?>
+<form action="<?= Route::_('index.php?option=com_oskarazbalsas&layout=edit&id='.(int)$this->item->id);?>" method="post" name="adminForm" id="candidate-form" class="form-validate"><div class="card p-4"><?= $this->form->renderFieldset('details');?></div><input type="hidden" name="task" value=""><?= HTMLHelper::_('form.token');?></form>

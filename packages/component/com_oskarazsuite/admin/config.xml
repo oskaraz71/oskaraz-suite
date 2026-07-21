@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+    <fieldset
+        name="general"
+        label="COM_OSKARAZSUITE_CONFIG_GENERAL_LABEL"
+    >
+        <field
+            name="config_information"
+            type="spacer"
+            label="COM_OSKARAZSUITE_CONFIG_INFORMATION"
+            class="text-muted"
+        />
+    </fieldset>
+
+    <fieldset
+        name="permissions"
+        label="JCONFIG_PERMISSIONS_LABEL"
+    >
+        <field
+            name="rules"
+            type="rules"
+            label="JCONFIG_PERMISSIONS_LABEL"
+            validate="rules"
+            component="com_oskarazsuite"
+            section="component"
+        />
+    </fieldset>
+</form>

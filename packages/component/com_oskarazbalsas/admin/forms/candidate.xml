@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+ <fieldset name="details">
+  <field name="id" type="hidden"/>
+  <field name="first_name" type="text" label="COM_OSKARAZBALSAS_FIELD_FIRST_NAME" required="true"/>
+  <field name="last_name" type="text" label="COM_OSKARAZBALSAS_FIELD_LAST_NAME" required="true"/>
+  <field name="photo" type="media" label="COM_OSKARAZBALSAS_FIELD_PHOTO" directory="images/obalsas/candidates" preview="tooltip"/>
+  <field name="email" type="email" label="JGLOBAL_EMAIL"/>
+  <field name="phone" type="tel" label="COM_OSKARAZBALSAS_FIELD_PHONE"/>
+  <field name="description" type="editor" label="JGLOBAL_DESCRIPTION" filter="safehtml" buttons="true"/>
+  <field name="show_photo" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_SHOW_PHOTO" default="1"><option value="0">JNO</option><option value="1">JYES</option></field>
+  <field name="show_email" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_SHOW_EMAIL" default="0"><option value="0">JNO</option><option value="1">JYES</option></field>
+  <field name="show_phone" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_SHOW_PHONE" default="0"><option value="0">JNO</option><option value="1">JYES</option></field>
+  <field name="show_description" type="radio" layout="joomla.form.field.radio.switcher" label="COM_OSKARAZBALSAS_SHOW_DESCRIPTION" default="1"><option value="0">JNO</option><option value="1">JYES</option></field>
+  <field name="state" type="list" label="JSTATUS" default="1"><option value="1">JPUBLISHED</option><option value="0">JUNPUBLISHED</option></field>
+ </fieldset>
+</form>

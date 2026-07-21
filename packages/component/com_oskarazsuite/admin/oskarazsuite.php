@@ -18,9 +18,28 @@ if (!$app->isClient('administrator')) {
 }
 
 $document = Factory::getDocument();
-$document->addStyleSheet(Uri::root() . 'administrator/components/com_oskarazsuite/media/css/dashboard.css');
 
+$document->addStyleSheet(
+    Uri::root()
+    . 'administrator/components/com_oskarazsuite/media/css/dashboard.css'
+);
+
+/*
+ * Sistemos informacija.
+ */
 $environment = DashboardHelper::getEnvironment();
-$modules     = ModuleRegistry::getModules();
+
+/*
+ * Oskaraz Suite versiją gauname iš Joomla plėtinio įrašo,
+ * o ne iš kietai įrašytos DashboardHelper reikšmės.
+ */
+$componentExtension = DashboardHelper::getComponent('com_oskarazsuite');
+$componentVersion   = DashboardHelper::getVersion($componentExtension);
+
+$environment['component_version'] = $componentVersion !== ''
+    ? $componentVersion
+    : ($environment['component_version'] ?? '0.0.0');
+
+$modules = ModuleRegistry::getModules();
 
 require __DIR__ . '/tmpl/dashboard/default.php';

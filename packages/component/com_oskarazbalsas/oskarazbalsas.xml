@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+    <name>COM_OSKARAZBALSAS</name>
+    <author>Oskaraz</author>
+    <creationDate>2026-07</creationDate>
+    <copyright>Copyright (C) 2026 Oskaraz. All rights reserved.</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <authorEmail></authorEmail>
+    <authorUrl>https://oskaraz.lt</authorUrl>
+    <version>0.6.0</version>
+    <description>COM_OSKARAZBALSAS_XML_DESCRIPTION</description>
+    <namespace path="src">Oskaraz\Component\OskarazBalsas</namespace>
+    <scriptfile>script.php</scriptfile>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8mb4">admin/sql/install.mysql.utf8.sql</file>
+        </sql>
+    </install>
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8mb4">admin/sql/uninstall.mysql.utf8.sql</file>
+        </sql>
+    </uninstall>
+    <update>
+        <schemas>
+            <schemapath type="mysql">sql/updates/mysql</schemapath>
+        </schemas>
+    </update>
+    <files folder="site">
+        <folder>src</folder>
+        <folder>tmpl</folder>
+        <folder>language</folder>
+        <filename>oskarazbalsas.php</filename>
+    </files>
+    <administration>
+        <menu img="class:icon-check-circle">COM_OSKARAZBALSAS</menu>
+        <submenu>
+            <menu link="option=com_oskarazbalsas">COM_OSKARAZBALSAS_SUBMENU_DASHBOARD</menu>
+            <menu link="option=com_oskarazbalsas&amp;view=votes">COM_OSKARAZBALSAS_SUBMENU_VOTES</menu>
+            <menu link="option=com_oskarazbalsas&amp;view=candidates">COM_OSKARAZBALSAS_SUBMENU_CANDIDATES</menu>
+        </submenu>
+        <files folder="admin">
+            <folder>services</folder>
+            <folder>src</folder>
+            <folder>forms</folder>
+            <folder>tmpl</folder>
+            <folder>sql</folder>
+            <folder>language</folder>
+            <filename>oskarazbalsas.php</filename>
+        </files>
+    </administration>
+    <media destination="com_oskarazbalsas" folder="media">
+        <folder>css</folder>
+        <folder>images</folder>
+    </media>
+</extension>

@@ -1,0 +1,87 @@
+{
+  "platform": {
+    "name": "Oskaraz Platform",
+    "version": "1.0.0"
+  },
+  "products": [
+    {
+      "id": "osuite",
+      "name": "Oskaraz Suite",
+      "shortName": "OSuite",
+      "type": "component",
+      "source": "packages/component/com_oskarazsuite",
+      "manifest": "oskarazsuite.xml",
+      "packageName": "com_oskarazsuite",
+      "layout": "component-root",
+      "enabled": true
+    },
+    {
+      "id": "communication",
+      "name": "Oskaraz Komunikacija",
+      "shortName": "OK",
+      "type": "component",
+      "source": "packages/component/com_memberreminders",
+      "manifest": "com_memberreminders.xml",
+      "packageName": "com_memberreminders",
+      "layout": "component-admin-folder",
+      "enabled": true
+    },
+    {
+      "id": "obalsas",
+      "name": "Oskaraz Balsas",
+      "shortName": "OB",
+      "type": "component",
+      "source": "packages/component/com_oskarazbalsas",
+      "manifest": "oskarazbalsas.xml",
+      "packageName": "com_oskarazbalsas",
+      "layout": "component-root",
+      "enabled": true
+    },
+    {
+      "id": "library",
+      "name": "Oskaraz Library",
+      "shortName": "LIB",
+      "type": "library",
+      "source": "packages/library/lib_oskarazsuite",
+      "manifest": "lib_oskarazsuite.xml",
+      "packageName": "lib_oskarazsuite",
+      "layout": "library-root",
+      "enabled": true
+    },
+    {
+      "id": "opengraph",
+      "name": "Oskaraz Open Graph",
+      "shortName": "OOG",
+      "type": "plugin",
+      "group": "system",
+      "source": "packages/plugins/system/oskarazopengraph",
+      "manifest": "oskarazopengraph.xml",
+      "packageName": "plg_system_oskarazopengraph",
+      "layout": "plugin-root",
+      "enabled": true
+    },
+    {
+      "id": "diagnostics",
+      "name": "Oskaraz Diagnostics",
+      "shortName": "OD",
+      "type": "component",
+      "source": "packages/component/com_oskarazdiagnostics",
+      "manifest": "oskarazdiagnostics.xml",
+      "packageName": "com_oskarazdiagnostics",
+      "layout": "component-root",
+      "enabled": false
+    },
+    {
+      "id": "security",
+      "name": "Oskaraz Security",
+      "shortName": "OS",
+      "type": "plugin",
+      "group": "system",
+      "source": "packages/plugins/system/oskarazsecurity",
+      "manifest": "oskarazsecurity.xml",
+      "packageName": "plg_system_oskarazsecurity",
+      "layout": "plugin-root",
+      "enabled": false
+    }
+  ]
+}

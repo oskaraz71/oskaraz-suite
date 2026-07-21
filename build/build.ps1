@@ -1,64 +1,124 @@
-Write-Host ""
-Write-Host "Oskaraz Suite Build" -ForegroundColor Cyan
-Write-Host ""
+﻿param(
+    [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot)
+)
 
-$ProjectRoot = Split-Path $PSScriptRoot -Parent
-$Source = Join-Path $ProjectRoot "packages\component\com_oskarazsuite"
-$Dist = Join-Path $ProjectRoot "dist"
-$Zip = Join-Path $Dist "com_oskarazsuite.zip"
-$Manifest = Join-Path $Source "oskarazsuite.xml"
+$ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "common.ps1")
 
-if (!(Test-Path $Manifest)) {
-    Write-Host "ERROR: Manifest not found: $Manifest" -ForegroundColor Red
-    exit 1
+Add-Type -AssemblyName Microsoft.VisualBasic
+Add-Type -AssemblyName System.Windows.Forms
+
+$products = @(Get-Products $ProjectRoot)
+$available = @($products | Where-Object {
+    $_.enabled -eq $true -and (Test-Path (Resolve-ProductSource $_ $ProjectRoot))
+})
+
+if ($available.Count -eq 0) {
+    throw "Nerastas nė vienas įjungtas produktas."
 }
 
-if (Test-Path $Dist) {
-    Remove-Item $Dist -Recurse -Force
+$menu = New-Object System.Text.StringBuilder
+[void]$menu.AppendLine("Pasirink produktą:")
+[void]$menu.AppendLine("")
+
+for ($i = 0; $i -lt $available.Count; $i++) {
+    [void]$menu.AppendLine(("{0}. {1} [{2}]" -f ($i + 1), $available[$i].name, $available[$i].shortName))
 }
 
-New-Item -ItemType Directory -Path $Dist | Out-Null
+[void]$menu.AppendLine("")
+[void]$menu.AppendLine("A. Audituoti visus įjungtus produktus")
 
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+$choice = [Microsoft.VisualBasic.Interaction]::InputBox(
+    $menu.ToString(),
+    "Oskaraz Build sistema",
+    "1"
+)
 
-$archive = [System.IO.Compression.ZipFile]::Open($Zip, 'Create')
-
-try {
-    # Manifest first
-    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $archive,
-        $Manifest,
-        "oskarazsuite.xml",
-        [System.IO.Compression.CompressionLevel]::Optimal
-    ) | Out-Null
-
-    Get-ChildItem $Source -Recurse -File |
-        Where-Object { $_.FullName -ne $Manifest } |
-        ForEach-Object {
-            $relative = $_.FullName.Substring($Source.Length + 1).Replace('\', '/')
-
-            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $archive,
-                $_.FullName,
-                $relative,
-                [System.IO.Compression.CompressionLevel]::Optimal
-            ) | Out-Null
-        }
-}
-finally {
-    $archive.Dispose()
+if ([string]::IsNullOrWhiteSpace($choice)) {
+    exit 0
 }
 
-Write-Host "ZIP created:" -ForegroundColor Green
-Write-Host $Zip
+if ($choice.Trim().ToUpperInvariant() -eq "A") {
+    foreach ($product in $available) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File (Join-Path $PSScriptRoot "audit-product.ps1") `
+            -ProjectRoot $ProjectRoot `
+            -ProductId $product.id
+    }
 
-Write-Host ""
-Write-Host "ZIP content check:" -ForegroundColor Yellow
+    exit 0
+}
 
-[System.IO.Compression.ZipFile]::OpenRead($Zip).Entries |
-    Select-Object -First 10 |
-    ForEach-Object { Write-Host $_.FullName }
+$number = 0
 
-Write-Host ""
-Write-Host "Build completed." -ForegroundColor Green
+if (-not [int]::TryParse($choice.Trim(), [ref]$number)) {
+    throw "Netinkamas pasirinkimas."
+}
+
+if ($number -lt 1 -or $number -gt $available.Count) {
+    throw "Pasirinkimas už leistinų ribų."
+}
+
+$product = $available[$number - 1]
+$manifestPath = Join-Path (Resolve-ProductSource $product $ProjectRoot) $product.manifest
+$manifestVersion = if (Test-Path $manifestPath) {
+    Get-ManifestVersion $manifestPath
+}
+else {
+    "1.0.0"
+}
+
+$version = [Microsoft.VisualBasic.Interaction]::InputBox(
+    "Įrašyk versiją:",
+    ($product.name + " – versija"),
+    $manifestVersion
+)
+
+if ([string]::IsNullOrWhiteSpace($version)) {
+    exit 0
+}
+
+$modeChoice = [System.Windows.Forms.MessageBox]::Show(
+    "Yes – Standalone paketas`nNo – Rollback paketas`nCancel – Atšaukti",
+    ($product.name + " – paketo tipas"),
+    [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
+    [System.Windows.Forms.MessageBoxIcon]::Question
+)
+
+if ($modeChoice -eq [System.Windows.Forms.DialogResult]::Cancel) {
+    exit 0
+}
+
+$mode = if ($modeChoice -eq [System.Windows.Forms.DialogResult]::No) {
+    "rollback"
+}
+else {
+    "standalone"
+}
+
+$updateVersion = [System.Windows.Forms.MessageBox]::Show(
+    "Ar automatiškai pakeisti versiją manifesto faile į " + $version + "?",
+    "Manifesto versija",
+    [System.Windows.Forms.MessageBoxButtons]::YesNo,
+    [System.Windows.Forms.MessageBoxIcon]::Question
+)
+
+$args = @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", (Join-Path $PSScriptRoot "build-product.ps1"),
+    "-ProjectRoot", $ProjectRoot,
+    "-ProductId", $product.id,
+    "-Version", $version,
+    "-Mode", $mode
+)
+
+if ($updateVersion -eq [System.Windows.Forms.DialogResult]::Yes) {
+    $args += "-UpdateManifestVersion"
+}
+
+& powershell.exe @args
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Paketo kūrimas nepavyko."
+}

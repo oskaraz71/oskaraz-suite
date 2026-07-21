@@ -1,0 +1,1 @@
+-- oBalsas 0.5.3: voter import controller/UI fix; no database changes.

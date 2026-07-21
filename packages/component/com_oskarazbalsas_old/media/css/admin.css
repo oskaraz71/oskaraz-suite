@@ -1,0 +1,73 @@
+.osk-ebalsas {
+    padding: 24px;
+    background: #f3f6fb;
+    min-height: calc(100vh - 160px);
+}
+
+.osk-ebalsas__header {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.osk-ebalsas__header h1 {
+    margin: 4px 0 8px;
+    font-size: 32px;
+}
+
+.osk-ebalsas__header p {
+    margin: 0;
+    color: #5f6b7a;
+}
+
+.osk-ebalsas__eyebrow {
+    color: #2454d6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.osk-ebalsas__version {
+    padding: 6px 10px;
+    border: 1px solid #d9e1ee;
+    border-radius: 999px;
+    background: #fff;
+    font-weight: 600;
+}
+
+.osk-ebalsas__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.osk-ebalsas__card,
+.osk-ebalsas__panel {
+    background: #fff;
+    border: 1px solid #dfe6f1;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.osk-ebalsas__card span {
+    display: block;
+    color: #667085;
+    margin-bottom: 8px;
+}
+
+.osk-ebalsas__card strong {
+    font-size: 30px;
+}
+
+.osk-ebalsas__panel h2 {
+    margin-top: 0;
+}
+
+@media (max-width: 900px) {
+    .osk-ebalsas__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

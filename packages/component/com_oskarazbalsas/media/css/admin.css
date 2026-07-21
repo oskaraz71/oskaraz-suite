@@ -1,0 +1,34 @@
+:root {
+    --ob-bg: #f3f6fa;
+    --ob-surface: #ffffff;
+    --ob-border: #d9e1ea;
+    --ob-text: #101c2f;
+    --ob-muted: #607086;
+    --ob-blue: #1557b0;
+    --ob-shadow: 0 7px 22px rgba(25, 40, 65, 0.07);
+}
+body.com_oskarazbalsas { background: var(--ob-bg); }
+.osk-obalsas, .osk-obalsas * { box-sizing: border-box; }
+.osk-obalsas { width: 100%; padding: 20px; color: var(--ob-text); font-family: Inter, Arial, sans-serif; }
+.osk-obalsas__topbar { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:88px; margin-bottom:18px; padding:15px 22px; background:var(--ob-surface); border:1px solid var(--ob-border); border-radius:12px; box-shadow:var(--ob-shadow); }
+.osk-obalsas__brand { display:flex; align-items:center; gap:14px; min-width:0; }
+.osk-obalsas__logo { width:58px; height:58px; object-fit:contain; }
+.osk-obalsas__suite { color:var(--ob-blue); font-size:11px; font-weight:800; letter-spacing:.12em; }
+.osk-obalsas__title { margin-top:3px; font-size:27px; line-height:1.05; font-weight:800; }
+.osk-obalsas__subtitle { margin-top:5px; color:var(--ob-muted); font-size:14px; }
+.osk-obalsas__version { padding:8px 14px; color:var(--ob-blue); background:#edf2ff; border:1px solid #dce5ff; border-radius:7px; font-size:13px; font-weight:700; }
+.osk-obalsas__hero { display:flex; align-items:center; gap:22px; margin-bottom:18px; padding:22px; background:var(--ob-surface); border:1px solid var(--ob-border); border-radius:12px; box-shadow:var(--ob-shadow); }
+.osk-obalsas__product-icon { width:84px; height:84px; object-fit:contain; }
+.osk-obalsas__hero h1 { margin:0; font-size:30px; font-weight:800; }
+.osk-obalsas__hero p { margin:8px 0 0; color:var(--ob-muted); }
+.osk-obalsas__grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.osk-obalsas__card, .osk-obalsas__panel { padding:18px; background:var(--ob-surface); border:1px solid var(--ob-border); border-radius:10px; box-shadow:var(--ob-shadow); }
+.osk-obalsas__card span { display:block; color:var(--ob-muted); font-size:13px; }
+.osk-obalsas__card strong { display:block; margin-top:8px; font-size:28px; }
+.osk-obalsas__panel h2 { margin:0 0 8px; font-size:20px; }
+.osk-obalsas__panel p { margin:0 0 16px; color:var(--ob-muted); }
+.osk-obalsas__actions { display:flex; flex-wrap:wrap; gap:10px; }
+@media (max-width:900px) { .osk-obalsas__grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) { .osk-obalsas { padding:10px; } .osk-obalsas__topbar { align-items:flex-start; flex-direction:column; } .osk-obalsas__grid { grid-template-columns:1fr; } }
+
+.obalsas-control-panel{border-left:5px solid #c62828}.obalsas-control-panel .btn-danger{font-weight:700;text-transform:uppercase}

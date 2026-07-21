@@ -1,0 +1,1 @@
+-- Voter list bulk removal and action button fix.

@@ -1,0 +1,2 @@
+ALTER TABLE `#__oskarazbalsas_votes` ADD COLUMN `voting_mode` varchar(20) NOT NULL DEFAULT 'automatic' AFTER `results_mode`;
+ALTER TABLE `#__oskarazbalsas_questions` ADD COLUMN `voting_state` varchar(20) NOT NULL DEFAULT 'waiting' AFTER `state`, ADD COLUMN `voting_started_at` datetime NULL AFTER `voting_state`, ADD COLUMN `voting_finished_at` datetime NULL AFTER `voting_started_at`, ADD KEY `idx_voting_state` (`vote_id`,`voting_state`);

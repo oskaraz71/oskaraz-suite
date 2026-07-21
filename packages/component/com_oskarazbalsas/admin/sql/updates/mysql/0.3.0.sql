@@ -1,0 +1,1 @@
+-- Oskaraz Balsas 0.3.0: voter list actions, reminders and frontend voting environment.
