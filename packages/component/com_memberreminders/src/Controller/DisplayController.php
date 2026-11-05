@@ -13,18 +13,45 @@ $document = Factory::getDocument();
 
 $document->addStyleSheet(
     Uri::root() .
-    'administrator/components/com_memberreminders/media/css/admin.css'
+    'media/com_memberreminders/css/admin.css'
 );
 
 class DisplayController extends BaseController
 {
     protected $default_view = 'reminders';
 
+    public function preview(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $this->input->set('view', 'reminders');
+        $this->input->set('tab', 'send');
+        parent::display();
+    }
     public function send(): void
     {
         Session::checkToken('post') or die('Invalid Token');
         $model = $this->getModel('Reminders', 'Administrator');
-        $report = $model->sendReminders($this->input->post->getArray());
+        $data = $this->input->post->getArray();
+        // Preserve the email document: generic string filtering strips HTML.
+        $data['body'] = $this->input->post->getRaw('body', '');
+        $data['subject'] = $this->input->post->getString('subject', '');
+        $data['additional_emails'] = $this->input->post->getString('additional_emails', '');
+        if (trim($data['subject']) === '' || trim($data['body']) === '') {
+            $this->app->enqueueMessage('Neišsiųsta: įrašykite laiško temą ir turinį.', 'error');
+            $this->input->set('view', 'reminders');
+            $this->input->set('tab', 'send');
+            parent::display();
+            return;
+        }
+        try {
+            $report = $model->sendReminders($data);
+        } catch (\InvalidArgumentException $e) {
+            // The view displays validation and preserves the submitted form.
+            $this->input->set('view', 'reminders');
+            $this->input->set('tab', 'send');
+            parent::display();
+            return;
+        }
         $this->app->setUserState('com_memberreminders.report', $report);
         $this->setRedirect(Route::_('index.php?option=com_memberreminders', false));
     }

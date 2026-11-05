@@ -8,11 +8,7 @@ $status = $input->getString('status', '');
 $template = $input->getString('template', '');
 $limit = $input->getInt('limit', 100);
 ?>
-<nav class="mb-3">
-    <a class="btn btn-secondary" href="<?php echo Route::_('index.php?option=com_memberreminders'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_SEND'); ?></a>
-    <a class="btn btn-primary" href="<?php echo Route::_('index.php?option=com_memberreminders&view=history'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_HISTORY'); ?></a>
-    <a class="btn btn-secondary" href="<?php echo Route::_('index.php?option=com_memberreminders&view=templates'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATES'); ?></a>
-</nav>
+<?php require JPATH_ADMINISTRATOR . '/components/com_memberreminders/tmpl/header.php'; ?>
 <form action="<?php echo Route::_('index.php'); ?>" method="get" class="card mb-3">
     <input type="hidden" name="option" value="com_memberreminders">
     <input type="hidden" name="view" value="history">
@@ -27,7 +23,7 @@ $limit = $input->getInt('limit', 100);
 <div class="card">
 <div class="card-header"><strong><?php echo Text::_('COM_MEMBERREMINDERS_HISTORY'); ?></strong></div>
 <div class="card-body">
-<table class="table table-striped">
+<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped">
 <thead><tr><th>ID</th><th><?php echo Text::_('COM_MEMBERREMINDERS_SENT_AT'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_USERNAME'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_EMAIL'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATE_KEY'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_SUBJECT'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_STATUS'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_CREATED_BY'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_MESSAGE'); ?></th></tr></thead>
 <tbody>
 <?php foreach ($this->items as $row): ?>
@@ -44,7 +40,7 @@ $limit = $input->getInt('limit', 100);
 </tr>
 <?php endforeach; ?>
 </tbody>
-</table>
+</table></div>
 </div>
 </div>
 <?php include JPATH_ADMINISTRATOR . '/components/com_memberreminders/tmpl/footer.php'; ?>

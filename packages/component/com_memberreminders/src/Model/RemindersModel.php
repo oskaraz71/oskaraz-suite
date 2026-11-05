@@ -456,7 +456,8 @@ class RemindersModel extends BaseDatabaseModel
         $template = $this->getSelectedTemplate($input);
         $templateKey = (string) ($template['alias'] ?? $this->defaultTemplateKey);
 
-        return $this->getRecipients(
+        $manualEmails = $this->parseAdditionalEmails((string) ($input['additional_emails'] ?? ''));
+        $recipients = $filter === 'external_only' ? [] : $this->getRecipients(
             $filter,
             $username,
             $days,
@@ -465,6 +466,47 @@ class RemindersModel extends BaseDatabaseModel
             $groupId,
             $templateKey
         );
+        return $this->mergeAdditionalRecipients($recipients, $manualEmails, $onlyNotSent, $templateKey);
+    }
+
+    public function parseAdditionalEmails(string $input): array
+    {
+        $emails = [];
+        foreach (preg_split('/[\s,;]+/u', trim($input)) ?: [] as $email) {
+            if ($email === '') { continue; }
+            if (!MailHelper::isEmailAddress($email)) {
+                throw new \InvalidArgumentException('Neteisingas papildomas el. pašto adresas. Patikrinkite įvestą sąrašą; laiškai nesiunčiami.');
+            }
+            $emails[strtolower($email)] = $email;
+        }
+        return array_values($emails);
+    }
+
+    private function mergeAdditionalRecipients(array $recipients, array $emails, bool $onlyNotSent, string $templateKey): array
+    {
+        $merged = [];
+        foreach ($recipients as $recipient) {
+            $key = strtolower(trim($recipient->email));
+            if (!isset($merged[$key])) { $merged[$key] = $recipient; }
+        }
+        $sent = [];
+        if ($onlyNotSent && $emails) {
+            $db = $this->getDatabase();
+            $query = $db->getQuery(true)->select('email')->from($db->quoteName('#__memberreminders_log'))
+                ->where('template_key=' . $db->quote($templateKey))->where('status=' . $db->quote('sent'));
+            foreach ($db->setQuery($query)->loadColumn() ?: [] as $email) {
+                $sent[strtolower(trim($email))] = true;
+            }
+        }
+        foreach ($emails as $email) {
+            $key = strtolower($email);
+            if (isset($merged[$key]) || isset($sent[$key])) { continue; }
+            $merged[$key] = (object) [
+                'id' => 0, 'name' => $email, 'username' => '', 'email' => $email,
+                'registerDate' => '', 'lastvisitDate' => '', 'external' => true,
+            ];
+        }
+        return array_values($merged);
     }
 public function sendTestEmail(array $input, string $testEmail): bool
 {
@@ -489,13 +531,14 @@ public function sendTestEmail(array $input, string $testEmail): bool
     ];
 
     $renderedSubject = '[TEST] ' . $this->renderTemplate($subjectTemplate, $member, $eventVars);
-    $renderedBody = $this->renderTemplate($bodyTemplate, $member, $eventVars);
+    $renderedBody = $this->normaliseEmailAssetUrls($this->renderTemplate($bodyTemplate, $member, $eventVars));
 
     $config = Factory::getConfig();
     $fromEmail = (string) $config->get('mailfrom');
     $fromName = (string) $config->get('fromname');
 
     $mail = Factory::getMailer();
+                $mail->CharSet = 'UTF-8';
     $mail->setSender([$fromEmail, $fromName]);
     $mail->addRecipient($testEmail);
     $mail->setSubject($renderedSubject);
@@ -515,22 +558,11 @@ public function sendTestEmail(array $input, string $testEmail): bool
         $eventVars = $this->getEventVars($input);
         $templateKey = (string)($tpl['alias'] ?? $this->defaultTemplateKey);
         $limit = $this->normalizeLimit($input['limit'] ?? $s['default_limit']);
-        $filter = (string) ($input['filter'] ?? 'all');
-        $username = trim((string) ($input['username'] ?? ''));
-        $days = max(1, (int) ($input['days'] ?? 90));
-        $onlyNotSent = isset($input['only_not_sent'])
-            && (string) $input['only_not_sent'] === '1';
-        $groupId = (int) ($input['group_id'] ?? 0);
-
-        $recipients = $this->getRecipients(
-            $filter,
-            $username,
-            $days,
-            $limit,
-            $onlyNotSent,
-            $groupId,
-            $templateKey
-        );
+        if (!$this->canUseComponent()) {
+            throw new \RuntimeException('Neturite teisės siųsti laiškų.', 403);
+        }
+        // Preview and sending must resolve exactly the same recipient set.
+        $recipients = $this->getPreview($input);
         $report = ['found'=>count($recipients),'limit'=>$limit===0?'Visi':$limit,'sent'=>0,'failed'=>0,'rows'=>[]];
         $config = Factory::getConfig();
         $fromEmail = (string)$config->get('mailfrom');
@@ -538,10 +570,11 @@ public function sendTestEmail(array $input, string $testEmail): bool
         foreach ($recipients as $member) {
             $status='sent'; $message='';
             $renderedSubject = $this->renderTemplate($subjectTemplate, $member, $eventVars);
-            $renderedBody = $this->renderTemplate($bodyTemplate, $member, $eventVars);
+            $renderedBody = $this->normaliseEmailAssetUrls($this->renderTemplate($bodyTemplate, $member, $eventVars));
             if (!MailHelper::isEmailAddress($member->email)) { $status='failed'; $message='Neteisingas el. pašto adresas'; $report['failed']++; }
             else {
                 $mail = Factory::getMailer();
+                $mail->CharSet = 'UTF-8';
                 $mail->setSender([$fromEmail,$fromName]);
                 $mail->addRecipient($member->email);
                 $mail->setSubject($renderedSubject);
@@ -628,8 +661,96 @@ public function sendTestEmail(array $input, string $testEmail): bool
     {
         $s=$this->getSettings();
         $vars = ['{name}'=>$member->name,'{username}'=>$member->username,'{email}'=>$member->email,'{login_url}'=>$s['login_url'],'{reset_url}'=>$s['reset_url'],'{default_password}'=>$s['default_password'],'{today}'=>Factory::getDate()->format('Y-m-d'),'{site_name}'=>Factory::getConfig()->get('sitename')];
+        if (!empty($member->external)) {
+            foreach (['{username}', '{login_url}', '{reset_url}', '{default_password}'] as $key) {
+                $vars[$key] = '';
+            }
+        }
         return strtr($template, array_merge($vars, $extraVars));
     }
+
+    private function absoluteEmailAssetUrl(string $url, string $root): string
+    {
+        $url = trim($url);
+        if ($url === '' || $url[0] === '#' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $url)) {
+            return $url;
+        }
+        $base = parse_url($root);
+        if (empty($base['scheme']) || empty($base['host'])) {
+            return $url;
+        }
+        if (strpos($url, '//') === 0) {
+            return $base['scheme'] . ':' . $url;
+        }
+        $origin = $base['scheme'] . '://' . $base['host'];
+        if (isset($base['port'])) {
+            $origin .= ':' . $base['port'];
+        }
+        $parts = preg_split('/(?=[?#])/', $url, 2);
+        $path = $parts[0];
+        $suffix = $parts[1] ?? '';
+        if ($path === '' || $path[0] !== '/') {
+            $path = rtrim($base['path'] ?? '/', '/') . '/' . $path;
+        }
+        $segments = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                array_pop($segments);
+            } else {
+                $segments[] = $segment;
+            }
+        }
+        return $origin . '/' . implode('/', $segments) . $suffix;
+    }
+
+    private function restoreOrphanedOutlookButtons(string $html): string
+    {
+        // Keep intentional dual rendering when an Outlook VML button exists.
+        if (preg_match('~<v:roundrect\b~i', $html)) {
+            return $html;
+        }
+        // Some editors remove VML but retain the HTML fallback's !mso wrapper.
+        // Reveal only complete fallback blocks containing a linked HTML button.
+        return preg_replace_callback(
+            '~<!--\[if\s+!mso\]><!-->(.*?)<!--<!\[endif\]-->~is',
+            static function (array $m): string {
+                if (preg_match('~<a\b[^>]*\bhref\s*=~i', $m[1])
+                    && preg_match('~<table\b~i', $m[1])) {
+                    return $m[1];
+                }
+                return $m[0];
+            },
+            $html
+        ) ?? $html;
+    }
+
+    private function normaliseEmailAssetUrls(string $html): string
+    {
+        // Uri::root() is the public Joomla root, not /administrator/.
+        $html = $this->restoreOrphanedOutlookButtons($html);
+        $root = \Joomla\CMS\Uri\Uri::root();
+        $html = preg_replace_callback(
+            '~(<[a-z][^<>]*?\s)(src|background|poster|href)(\s*=\s*)(?:(["\'])(.*?)\4|([^\s>]+))~is',
+            function (array $m) use ($root): string {
+                $url = html_entity_decode(!empty($m[4]) ? $m[5] : $m[6], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $absolute = $this->absoluteEmailAssetUrl($url, $root);
+                return $m[1] . $m[2] . $m[3] . '"' . htmlspecialchars($absolute, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+            },
+            $html
+        ) ?? $html;
+        // Canva/Outlook backgrounds may also use CSS url(...).
+        return preg_replace_callback(
+            '~url\(\s*(["\']?)([^()]*?)\1\s*\)~i',
+            function (array $m) use ($root): string {
+                return 'url(' . $m[1] . $this->absoluteEmailAssetUrl($m[2], $root) . $m[1] . ')';
+            },
+            $html
+        ) ?? $html;
+    }
+
 
     private function looksLikeHtml(string $body): bool
     {

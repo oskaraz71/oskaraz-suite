@@ -9,17 +9,13 @@ $subject = $this->editItem->subject ?? '';
 $body = $this->editItem->body ?? '';
 $published = $this->editItem ? (int)$this->editItem->published : 1;
 ?>
-<nav class="mb-3">
-    <a class="btn btn-secondary" href="<?php echo Route::_('index.php?option=com_memberreminders'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_SEND'); ?></a>
-    <a class="btn btn-secondary" href="<?php echo Route::_('index.php?option=com_memberreminders&view=history'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_HISTORY'); ?></a>
-    <a class="btn btn-primary" href="<?php echo Route::_('index.php?option=com_memberreminders&view=templates'); ?>"><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATES'); ?></a>
-</nav>
+<?php require JPATH_ADMINISTRATOR . '/components/com_memberreminders/tmpl/header.php'; ?>
 <div class="row">
 <div class="col-md-7">
 <div class="card mb-3">
 <div class="card-header"><strong><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATES'); ?></strong></div>
 <div class="card-body">
-<table class="table table-striped">
+<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped">
 <thead><tr><th>ID</th><th><?php echo Text::_('COM_MEMBERREMINDERS_TITLE_FIELD'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATE_KEY'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_SYSTEM'); ?></th><th><?php echo Text::_('COM_MEMBERREMINDERS_PUBLISHED'); ?></th><th></th></tr></thead>
 <tbody>
 <?php foreach ($this->items as $row): ?>
@@ -38,7 +34,7 @@ $published = $this->editItem ? (int)$this->editItem->published : 1;
 </tr>
 <?php endforeach; ?>
 </tbody>
-</table>
+</table></div>
 </div>
 </div>
 </div>

@@ -41,7 +41,14 @@ class HtmlView extends BaseHtmlView
         if ($this->tab === 'history') {
             $this->history = $model->getHistory($app->input->getArray());
         } else {
-            $this->preview = $model->getPreview($app->input->getArray());
+            $previewInput = $app->input->getArray();
+            $previewInput['additional_emails'] = $app->input->getString('additional_emails', '');
+            try {
+                $this->preview = $model->getPreview($previewInput);
+            } catch (\InvalidArgumentException $e) {
+                $this->preview = [];
+                $app->enqueueMessage($e->getMessage(), 'error');
+            }
         }
 
         $this->report = $app->getUserState('com_memberreminders.report');

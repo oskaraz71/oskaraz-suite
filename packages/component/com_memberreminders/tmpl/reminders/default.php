@@ -16,6 +16,7 @@ $username = $input->getString('username', '');
 $groupId = $input->getInt('group_id', 0);
 $eventId = $input->getInt('event_id', 0);
 $onlyNotSent = $input->getInt('only_not_sent', 0);
+$additionalEmails = $input->getString('additional_emails', '');
 $tpl = $this->currentTemplate;
 $subject = $input->getString('subject', $tpl['subject'] ?? '');
 $body = $input->getRaw('body', $tpl['body'] ?? '');
@@ -45,12 +46,7 @@ $variables = [
     '{event_url}' => 'JEvents renginio nuoroda',
 ];
 ?>
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item"><a class="nav-link <?php echo mrActive($tab,'send'); ?>" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=send'); ?>">Siuntimas</a></li>
-    <li class="nav-item"><a class="nav-link <?php echo mrActive($tab,'history'); ?>" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=history'); ?>">Istorija</a></li>
-    <li class="nav-item"><a class="nav-link <?php echo mrActive($tab,'templates'); ?>" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=templates'); ?>">Šablonai</a></li>
-    <li class="nav-item"><a class="nav-link <?php echo mrActive($tab,'settings'); ?>" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=settings'); ?>">Nustatymai</a></li>
-</ul>
+<?php require JPATH_ADMINISTRATOR . '/components/com_memberreminders/tmpl/header.php'; ?>
 
 <?php if ($tab === 'history'): ?>
 <form action="<?php echo Route::_('index.php'); ?>" method="get" class="mb-3">
@@ -66,20 +62,20 @@ $variables = [
     </div>
 </form>
 <div class="card"><div class="card-header"><strong>Siuntimų istorija</strong></div><div class="card-body">
-<table class="table table-striped"><thead><tr><th>Data</th><th>Username</th><th>Email</th><th>Šablonas</th><th>Tema</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody>
+<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Data</th><th>Username</th><th>Email</th><th>Šablonas</th><th>Tema</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody>
 <?php foreach ($this->history as $row): ?><tr><td><?php echo mrH($row->sent_at); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->template_key); ?></td><td><?php echo mrH($row->subject); ?></td><td><?php echo mrH($row->status); ?></td><td><?php echo mrH($row->message); ?></td></tr><?php endforeach; ?>
-</tbody></table>
+</tbody></table></div>
 </div></div>
 
 <?php elseif ($tab === 'templates'): ?>
 <div class="row"><div class="col-md-5"><div class="card"><div class="card-header d-flex justify-content-between align-items-center"><strong>Išsaugoti šablonai</strong><a class="btn btn-sm btn-success" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=templates&new=1'); ?>">Naujas šablonas</a></div><div class="card-body">
-<table class="table table-striped"><thead><tr><th>Pavadinimas</th><th>Alias</th><th>Sisteminis</th><th>Veiksmai</th></tr></thead><tbody>
+<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Pavadinimas</th><th>Alias</th><th>Sisteminis</th><th>Veiksmai</th></tr></thead><tbody>
 <?php foreach ($this->templates as $t): ?><tr><td><?php echo mrH($t->title); ?></td><td><?php echo mrH($t->alias); ?></td><td><?php echo $t->is_system ? 'Taip' : 'Ne'; ?></td><td>
 <a class="btn btn-sm btn-secondary" href="<?php echo Route::_('index.php?option=com_memberreminders&tab=templates&template_id='.(int)$t->id); ?>">Redaguoti</a>
 <form action="<?php echo Route::_('index.php?option=com_memberreminders&task=copyTemplate'); ?>" method="post" class="d-inline"><?php echo HTMLHelper::_('form.token'); ?><input type="hidden" name="template_id" value="<?php echo (int)$t->id; ?>"><button class="btn btn-sm btn-outline-primary">Kopijuoti</button></form>
 <?php if (!$t->is_system): ?><form action="<?php echo Route::_('index.php?option=com_memberreminders&task=archiveTemplate'); ?>" method="post" class="d-inline" onsubmit="return confirm('Archyvuoti šabloną?');"><?php echo HTMLHelper::_('form.token'); ?><input type="hidden" name="template_id" value="<?php echo (int)$t->id; ?>"><button class="btn btn-sm btn-outline-danger">Archyvuoti</button></form><?php endif; ?>
 </td></tr><?php endforeach; ?>
-</tbody></table>
+</tbody></table></div>
 </div></div></div>
 <div class="col-md-7"><form action="<?php echo Route::_('index.php?option=com_memberreminders&task=saveTemplate'); ?>" method="post"><div class="card"><div class="card-header"><strong>Šablono redagavimas</strong></div><div class="card-body">
 <input type="hidden" name="template_id" value="<?php echo (int)($tpl['id'] ?? 0); ?>">
@@ -127,24 +123,6 @@ try {
 <?php else: ?>
 <form action="<?php echo Route::_('index.php?option=com_memberreminders&task=send'); ?>" method="post" class="form-validate">
 <input type="hidden" name="option" value="com_memberreminders"><input type="hidden" name="tab" value="send">
-<div class="ok-page-header">
-    <div class="ok-page-header-left">
-        <div class="ok-page-header-title-row">
-            <h1>Oskaraz Komunikacija</h1>
-            <span class="ok-version">OK 1.4.0</span>
-        </div>
-
-        <p>Profesionali Joomla narių komunikacijos sistema</p>
-    </div>
-
-    <div class="ok-page-header-right">
-        <img
-            src="<?= Uri::root(); ?>administrator/components/com_memberreminders/media/images/communication.svg"
-            alt=""
-            aria-hidden="true"
-        >
-    </div>
-</div>
 <div class="card mb-3"><div class="card-header"><strong>Naujas siuntimas</strong></div><div class="card-body">
 <div class="row g-3">
 <div class="col-md-3">
@@ -168,6 +146,7 @@ try {
 <div class="col-md-2">
     <label class="form-label">Filtras</label>
     <select name="filter" class="form-select">
+        <option value="external_only" <?php echo $filter === 'external_only' ? 'selected' : ''; ?>>Tik įrašyti el. paštai</option>
         <option value="all" <?php echo $filter === 'all' ? 'selected' : ''; ?>>Visi</option>
         <option value="never_logged" <?php echo $filter === 'never_logged' ? 'selected' : ''; ?>>Neprisijungusiems</option>
         <option value="old_login" <?php echo $filter === 'old_login' ? 'selected' : ''; ?>>Seniai prisijungusiems</option>
@@ -181,7 +160,14 @@ try {
 <div class="col-md-1"><label class="form-label">Limitas</label><select name="limit" class="form-select"><?php foreach(['10'=>'10','25'=>'25','50'=>'50','100'=>'100','all'=>'Visi'] as $value=>$label): ?><option value="<?php echo $value; ?>" <?php echo (string)$limit===(string)$value?'selected':''; ?>><?php echo $label; ?></option><?php endforeach; ?></select></div>
 <div class="col-md-2"><label class="form-label">Username</label><input type="text" name="username" value="<?php echo mrH($username); ?>" class="form-control"></div>
 <div class="col-md-1 d-flex align-items-end"><label class="form-check"><input type="checkbox" name="only_not_sent" value="1" class="form-check-input" <?php echo $onlyNotSent?'checked':''; ?>> Tik dar nesiųstiems</label></div>
-</div><div class="mt-3"><button type="submit" formaction="<?php echo Route::_('index.php'); ?>" formmethod="get" class="btn btn-secondary">Peržiūrėti gavėjus</button></div>
+</div>
+<div class="mt-3">
+    <label class="form-label" for="additional_emails">Papildomi gavėjų el. paštai</label>
+    <textarea class="form-control" id="additional_emails" name="additional_emails" rows="4" aria-describedby="additional-emails-help" placeholder="vardas@example.com&#10;kitas@example.com"><?php echo mrH($additionalEmails); ?></textarea>
+    <div class="form-text" id="additional-emails-help">Įrašykite po vieną adresą eilutėje arba atskirkite kableliais ar kabliataškiais. Adresai pridedami prie filtrais atrinktų gavėjų, pasikartojimai pašalinami. Limitas taikomas tik svetainės vartotojams. „Tik dar nesiųstiems“ tikrina ir įrašytų adresų siuntimų istoriją pagal šabloną.</div>
+    <div class="form-text">Įrašytiems gavėjams paskyros nekuriamos. Jų {name} reikšmė yra el. paštas, o prisijungimo vardo, slaptažodžio ir paskyros nuorodų kintamieji paliekami tušti. Jei norite siųsti tik įrašytiems adresams, pasirinkite filtrą „Tik įrašyti el. paštai“.</div>
+</div>
+<div class="mt-3"><button type="submit" formaction="<?php echo Route::_('index.php?option=com_memberreminders&task=preview'); ?>" formmethod="post" class="btn btn-secondary">Peržiūrėti gavėjus</button></div>
 </div></div>
 <div class="card mb-3">
     <div class="card-header">
@@ -240,9 +226,9 @@ try {
         </p>
     </div>
 </div>
-<div class="card mb-3"><div class="card-header"><strong>Peržiūra</strong></div><div class="card-body"><p>Rasta pagal pasirinktą filtrą ir limitą: <strong><?php echo count($this->preview); ?></strong></p><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Registracija</th><th>Pask. prisijungimas</th></tr></thead><tbody><?php foreach($this->preview as $row): ?><tr><td><?php echo mrH($row->name); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->registerDate); ?></td><td><?php echo mrH($row->lastvisitDate); ?></td></tr><?php endforeach; ?></tbody></table><?php echo HTMLHelper::_('form.token'); ?><button type="submit" class="btn btn-danger" onclick="return confirm('Tikrai siųsti laiškus pasirinktiems gavėjams?');">Siųsti dabar</button></div></div>
+<div class="card mb-3"><div class="card-header"><strong>Peržiūra</strong></div><div class="card-body"><p>Bendras gavėjų skaičius (filtrai ir papildomi adresai): <strong><?php echo count($this->preview); ?></strong></p><div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Registracija</th><th>Pask. prisijungimas</th></tr></thead><tbody><?php foreach($this->preview as $row): ?><tr><td><?php echo mrH($row->name); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->registerDate); ?></td><td><?php echo mrH($row->lastvisitDate); ?></td></tr><?php endforeach; ?></tbody></table></div><?php echo HTMLHelper::_('form.token'); ?><button type="submit" class="btn btn-danger" onclick="return confirm('Tikrai siųsti laiškus pasirinktiems gavėjams?');">Siųsti dabar</button></div></div>
 </form>
-<?php if (!empty($this->report)): ?><div class="card mb-3 border-success"><div class="card-header"><strong>Siuntimo ataskaita</strong></div><div class="card-body"><p>Rasta: <strong><?php echo mrH($this->report['found']); ?></strong></p><p>Limitas: <strong><?php echo mrH($this->report['limit']); ?></strong></p><p>Išsiųsta: <strong><?php echo mrH($this->report['sent']); ?></strong></p><p>Klaidos: <strong><?php echo mrH($this->report['failed']); ?></strong></p><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody><?php foreach($this->report['rows'] as $row): ?><tr><td><?php echo mrH($row['name']); ?></td><td><?php echo mrH($row['username']); ?></td><td><?php echo mrH($row['email']); ?></td><td><?php echo mrH($row['status']); ?></td><td><?php echo mrH($row['message']); ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
+<?php if (!empty($this->report)): ?><div class="card mb-3 border-success"><div class="card-header"><strong>Siuntimo ataskaita</strong></div><div class="card-body"><p>Rasta: <strong><?php echo mrH($this->report['found']); ?></strong></p><p>Limitas: <strong><?php echo mrH($this->report['limit']); ?></strong></p><p>Išsiųsta: <strong><?php echo mrH($this->report['sent']); ?></strong></p><p>Klaidos: <strong><?php echo mrH($this->report['failed']); ?></strong></p><div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody><?php foreach($this->report['rows'] as $row): ?><tr><td><?php echo mrH($row['name']); ?></td><td><?php echo mrH($row['username']); ?></td><td><?php echo mrH($row['email']); ?></td><td><?php echo mrH($row['status']); ?></td><td><?php echo mrH($row['message']); ?></td></tr><?php endforeach; ?></tbody></table></div></div></div><?php endif; ?>
 <?php endif; ?>
 
 <script>
@@ -260,5 +246,4 @@ function mrInsertVariable(token) {
     field.selectionStart = field.selectionEnd = start + token.length;
 }
 </script>
-<hr>
-<div class="text-center text-muted small mt-4 mb-3"><strong>Narių komunikacija v1.3.0</strong><br>Komponentą sukūrė <a href="https://www.oskaraz.lt/" target="_blank" rel="noopener noreferrer">Oskaraz</a> | <a href="https://sprendimokodas.lt/" target="_blank" rel="noopener noreferrer">Sprendimo Kodas</a></div>
+<?php include JPATH_ADMINISTRATOR . '/components/com_memberreminders/tmpl/footer.php'; ?>

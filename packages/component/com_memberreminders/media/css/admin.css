@@ -1,52 +1,63 @@
-.ok-page-header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:24px;
-    padding:24px 28px;
-    background:#fff;
-    border:1px solid #dfe5ec;
-    border-radius:10px;
+/* oKomunikacija: all rules are scoped to the component, never Joomla chrome. */
+.okomunikacija {
+    --ok-ink:#16384a; --ok-muted:#526775; --ok-line:#d8e5ed;
+    --ok-blue:#235bb4; --ok-teal:#087f86; --ok-surface:#fff;
+    color:var(--ok-ink); background:#f2f6fa; padding:24px;
+    border:1px solid #e3ebf1; border-radius:20px; min-width:0;
 }
-
-.ok-page-header h1{
-    margin:0;
-    font-size:30px;
-    font-weight:700;
-    color:#1f2937;
+.okomunikacija .ok-suite-header {
+    display:flex; align-items:center; justify-content:space-between; gap:24px;
+    padding:24px; margin-bottom:24px; background:linear-gradient(115deg,#fff 35%,#e7f4f6);
+    border:1px solid var(--ok-line); border-top:4px solid var(--ok-teal);
+    border-radius:16px; box-shadow:0 5px 18px #183f5910;
 }
-
-.ok-page-header p{
-    margin-top:8px;
-    color:#6b7280;
-    font-size:15px;
+.okomunikacija .ok-suite-brand { display:flex; align-items:center; gap:16px; min-width:0; }
+.okomunikacija .ok-suite-logo { width:64px; height:64px; object-fit:contain; flex:0 0 auto; }
+.okomunikacija .ok-suite-copy { display:grid; gap:5px; }
+.okomunikacija .ok-suite-name { color:#12676d; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.okomunikacija .ok-suite-title { color:var(--ok-ink); font-size:28px; line-height:1.2; }
+.okomunikacija .ok-suite-subtitle { color:var(--ok-muted); font-size:13px; }
+.okomunikacija .ok-suite-nav { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.okomunikacija .ok-suite-chip,.okomunikacija .ok-suite-version { display:inline-flex; align-items:center; min-height:38px; padding:8px 14px; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; }
+.okomunikacija .ok-suite-chip { color:var(--ok-ink); background:#fff; border:1px solid var(--ok-line); }
+.okomunikacija .ok-suite-chip:hover { background:#edf4fc; border-color:var(--ok-blue); }
+.okomunikacija .ok-suite-chip[aria-current="page"] { color:#fff; background:var(--ok-blue); border-color:var(--ok-blue); box-shadow:0 3px 8px #235bb426; }
+.okomunikacija .ok-suite-version { color:#365467; background:#e3edf3; }
+.okomunikacija .card { background:var(--ok-surface); border:1px solid var(--ok-line); border-radius:14px; box-shadow:0 4px 14px #183f5908; margin-bottom:20px; min-width:0; }
+.okomunikacija .card-header { padding:16px 20px; background:#f8fbfd; color:var(--ok-ink); border-bottom:1px solid var(--ok-line); border-radius:14px 14px 0 0; border-left:4px solid var(--ok-teal); gap:12px; flex-wrap:wrap; }
+.okomunikacija .card-body { padding:20px; min-width:0; }
+.okomunikacija .form-label { color:#304e60; font-size:13px; font-weight:700; margin-bottom:7px; }
+.okomunikacija .form-control,.okomunikacija .form-select { border-color:#bacdd9; border-radius:8px; min-height:40px; }
+.okomunikacija .form-control:focus,.okomunikacija .form-select:focus { border-color:var(--ok-blue); box-shadow:0 0 0 3px #235bb420; }
+.okomunikacija .form-text,.okomunikacija .text-muted { color:var(--ok-muted)!important; }
+.okomunikacija .btn { border-radius:8px; font-weight:600; padding:9px 14px; }
+.okomunikacija .btn-sm { padding:5px 9px; margin-block:2px; }
+.okomunikacija .btn-primary { background:#235bb4; border-color:#235bb4; color:#fff; }
+.okomunikacija .btn-primary:hover { background:#194687; border-color:#194687; }
+.okomunikacija .btn-secondary { color:#244c65; background:#eaf1f6; border-color:#c4d6e2; }
+.okomunikacija .btn-secondary:hover { background:#d9e7f1; }
+.okomunikacija .btn-success { background:#087567; border-color:#087567; color:#fff; }
+.okomunikacija .btn-danger { background:#b52d40; border-color:#b52d40; color:#fff; }
+.okomunikacija .btn-danger:hover { background:#942235; border-color:#942235; }
+.okomunikacija :is(a,button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid #235bb4; outline-offset:3px; }
+.okomunikacija .ok-table-scroll { max-width:100%; overflow-x:auto; margin-bottom:16px; border:1px solid var(--ok-line); border-radius:10px; }
+.okomunikacija .table { margin-bottom:0; color:var(--ok-ink); --table-bg:#fff; --table-striped-bg:#f4f8fb; --bs-table-bg:#fff; --bs-table-striped-bg:#f4f8fb; }
+.okomunikacija .table th { color:#38586b; background:#edf4f8; font-size:12px; font-weight:700; white-space:nowrap; padding:12px; }
+.okomunikacija .table td { padding:12px; vertical-align:middle; border-color:#e2eaf0; }
+.okomunikacija .table tbody tr:hover td { background:#edf7f8; }
+.okomunikacija .ok-suite-footer { text-align:center; color:var(--ok-muted); font-size:12px; line-height:1.8; padding:20px 0 0; border-top:1px solid var(--ok-line); margin-top:24px; }
+.okomunikacija .ok-suite-footer a { color:#235bb4; }
+@media(max-width:1200px) {
+    .okomunikacija .ok-suite-header { align-items:flex-start; flex-direction:column; }
+    .okomunikacija .row.g-3 > .col-md-1 { width:50%; }
 }
-
-.ok-version{
-    display:inline-block;
-    margin-top:10px;
-    padding:4px 10px;
-    border-radius:20px;
-    background:#4f46e5;
-    color:#fff;
-    font-size:12px;
-    font-weight:600;
+@media(max-width:767px) {
+    .okomunikacija { padding:12px; border-radius:12px; }
+    .okomunikacija .ok-suite-header { padding:16px; gap:18px; }
+    .okomunikacija .ok-suite-title { font-size:23px; }
+    .okomunikacija .ok-suite-logo { width:48px; height:48px; }
+    .okomunikacija .card-body { padding:14px; }
+    .okomunikacija .card-header { padding:14px; }
+    .okomunikacija .ok-suite-chip { padding:8px 10px; }
 }
-
-.ok-page-header-right {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    opacity: 1 !important;
-    filter: none !important;
-}
-
-.ok-page-header-right img {
-    display: block;
-    width: 72px;
-    height: 72px;
-    object-fit: contain;
-    opacity: 1 !important;
-    filter: none !important;
-}
+@media(prefers-reduced-motion:reduce) { .okomunikacija * { scroll-behavior:auto!important; transition:none!important; } }
