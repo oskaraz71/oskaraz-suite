@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<access component="com_opranesimai"><section name="component">
+ <action name="core.admin" title="JACTION_ADMIN" description="JACTION_ADMIN_COMPONENT_DESC" />
+ <action name="core.options" title="JACTION_OPTIONS" description="JACTION_OPTIONS_COMPONENT_DESC" />
+ <action name="core.manage" title="JACTION_MANAGE" description="JACTION_MANAGE_COMPONENT_DESC" />
+ <action name="opranesimai.send" title="Siųsti pranešimus" description="Leidžia siųsti pranešimus grupėms ir peržiūrėti savo siuntimų atsakymus. Vien administravimo prieigos nepakanka." />
+</section></access>

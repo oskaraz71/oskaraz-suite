@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade"><name>oPranešimai ir telefono perspėjimai</name><packagename>opranesimai</packagename><version>0.2.0</version><author>Oskaraz</author><description>Pranešimų dėžutė, kvietimai su Taip / Ne ir PWA.</description><blockChildUninstall>true</blockChildUninstall><files><file type="component" id="com_opranesimai">com_opranesimai.zip</file><file type="plugin" id="opranesimai" group="task">plg_task_opranesimai.zip</file></files></extension>
