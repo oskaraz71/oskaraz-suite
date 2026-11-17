@@ -1,0 +1,1 @@
+-- oBalsas 0.13.4: produkto pavadinimo ir bendro headerio suvienodinimas; duomenų bazės struktūra nesikeičia.

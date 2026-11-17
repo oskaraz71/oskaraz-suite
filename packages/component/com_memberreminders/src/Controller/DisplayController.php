@@ -13,7 +13,7 @@ $document = Factory::getDocument();
 
 $document->addStyleSheet(
     Uri::root() .
-    'media/com_memberreminders/css/admin.css'
+    'media/com_memberreminders/css/admin.css?v=' . rawurlencode((string) (json_decode((string) (\Joomla\CMS\Extension\ExtensionHelper::getExtensionRecord('com_memberreminders', 'component')->manifest_cache ?? '{}'), true)['version'] ?? '1.4.15'))
 );
 
 class DisplayController extends BaseController
@@ -36,6 +36,7 @@ class DisplayController extends BaseController
         $data['body'] = $this->input->post->getRaw('body', '');
         $data['subject'] = $this->input->post->getString('subject', '');
         $data['additional_emails'] = $this->input->post->getString('additional_emails', '');
+        $data['group_ids'] = $this->input->post->get('group_ids', [], 'array');
         if (trim($data['subject']) === '' || trim($data['body']) === '') {
             $this->app->enqueueMessage('Neišsiųsta: įrašykite laiško temą ir turinį.', 'error');
             $this->input->set('view', 'reminders');
@@ -44,9 +45,15 @@ class DisplayController extends BaseController
             return;
         }
         try {
+            if (($data['send_mode'] ?? 'now') === 'later') {
+                $count = $model->scheduleReminders($data);
+                $this->app->enqueueMessage('Siuntimas suplanuotas. Gavėjų: ' . $count . '.');
+                $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=scheduled', false));
+                return;
+            }
             $report = $model->sendReminders($data);
         } catch (\InvalidArgumentException $e) {
-            // The view displays validation and preserves the submitted form.
+            $this->app->enqueueMessage($e->getMessage(), 'error');
             $this->input->set('view', 'reminders');
             $this->input->set('tab', 'send');
             parent::display();
@@ -54,6 +61,15 @@ class DisplayController extends BaseController
         }
         $this->app->setUserState('com_memberreminders.report', $report);
         $this->setRedirect(Route::_('index.php?option=com_memberreminders', false));
+    }
+
+    public function cancelScheduled(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model = $this->getModel('Reminders', 'Administrator');
+        $model->cancelScheduled($this->input->post->getString('batch_key', ''));
+        $this->app->enqueueMessage('Atšaukti dar nepradėti laiškai. Jau pradėto siuntimo sustabdyti negalima.');
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=scheduled', false));
     }
 
     public function saveTemplate(): void

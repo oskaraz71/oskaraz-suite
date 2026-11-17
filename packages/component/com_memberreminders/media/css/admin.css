@@ -61,3 +61,117 @@
     .okomunikacija .ok-suite-chip { padding:8px 10px; }
 }
 @media(prefers-reduced-motion:reduce) { .okomunikacija * { scroll-behavior:auto!important; transition:none!important; } }
+
+
+/* Suite visual language. Scope excludes Joomla navigation and editor iframe content. */
+#okomunikacija {
+    --ok-ink:#17324a; --ok-muted:#61718a; --ok-line:#dfe6ef;
+    --ok-blue:#2454d6; --ok-teal:#164f55; --ok-surface:#fff;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:14px; line-height:1.5; width:100%; padding:20px;
+    background:radial-gradient(ellipse at top right,#dfe8fa 0,transparent 40%),#eef3f9;
+    border:0; border-radius:20px; color:var(--ok-ink);
+}
+#okomunikacija,#okomunikacija * { box-sizing:border-box; }
+#okomunikacija .ok-suite-header {
+    position:relative; padding:22px 24px; gap:20px; min-height:100px;
+    border:1px solid var(--ok-line); border-radius:22px;
+    background:linear-gradient(115deg,#fff 65%,#f0f4ff);
+    box-shadow:0 8px 26px rgba(25,43,72,.08); margin-bottom:24px;
+}
+#okomunikacija .ok-suite-title { font-size:28px; letter-spacing:-.04em; color:#22254d; font-weight:750; }
+#okomunikacija .ok-suite-name { color:var(--ok-blue); font-size:10px; letter-spacing:.13em; }
+#okomunikacija .ok-suite-subtitle { font-size:12px; color:var(--ok-muted); }
+#okomunikacija .ok-suite-chip { background:#f4f7ff; border:1px solid #d7e1ff; color:#2454d6; border-radius:12px; padding:10px 14px; }
+#okomunikacija .ok-suite-chip[aria-current="page"] { color:white; background:linear-gradient(115deg,#2454d6,#164f55); border-color:transparent; box-shadow:0 5px 12px #2454d629; }
+#okomunikacija .ok-suite-chip:hover { background:#e5edff; color:#1641b0; }
+#okomunikacija .ok-suite-chip[aria-current="page"]:hover { background:#1e49bd; color:white; }
+#okomunikacija .ok-suite-version { border:1px solid #d7e1ff; background:#edf2ff; color:#2454d6; border-radius:12px; }
+#okomunikacija .card {
+    background:#fff; border:1px solid rgba(31,57,89,.1); border-radius:20px;
+    box-shadow:0 10px 28px rgba(25,43,72,.09),0 2px 5px rgba(25,43,72,.03);
+    margin-bottom:22px; overflow:visible;
+}
+#okomunikacija .card-header {
+    display:flex; align-items:center; gap:12px; padding:20px 22px;
+    background:transparent; border:0; border-bottom:1px solid #edf1f7;
+    border-radius:20px 20px 0 0; color:#22254d; font-size:16px;
+}
+#okomunikacija .card-body { padding:22px; }
+#okomunikacija .ok-step { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:11px; background:#edf2ff; color:#2454d6; font-size:12px; font-weight:800; flex:none; }
+#okomunikacija .ok-compose-layout { display:grid; grid-template-columns:minmax(320px, .85fr) minmax(0,1.45fr); gap:24px; align-items:start; }
+#okomunikacija .ok-compose-layout > .card { margin:0!important; }
+#okomunikacija .ok-preview-card { grid-column:1/-1; }
+#okomunikacija .ok-recipients-card .row.g-3 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0; }
+#okomunikacija .ok-recipients-card .row.g-3 > [class*="col-"] { width:auto; padding:0; margin:0; min-width:0; }
+#okomunikacija .ok-recipients-card .row.g-3 > :first-child,
+#okomunikacija .ok-recipients-card .row.g-3 > :nth-child(5),
+#okomunikacija .ok-recipients-card .row.g-3 > :last-child { grid-column:1/-1; }
+#okomunikacija .form-label { font-size:12px; font-weight:650; color:#415570; margin-bottom:7px; }
+#okomunikacija :is(.form-control,.form-select) {
+    display:block; width:100%; max-width:100%; min-height:44px;
+    border:1px solid #dbe3ef; border-radius:11px; background-color:#f8faff;
+    color:#17324a; font-family:inherit; font-size:14px; box-shadow:inset 0 1px 2px #19304b03;
+    padding:10px 12px;
+}
+#okomunikacija .form-select { padding-right:36px; }
+#okomunikacija textarea.form-control { min-height:112px; resize:vertical; line-height:1.65; }
+#okomunikacija :is(.form-control,.form-select):focus { background-color:#fff; border-color:#7595ed; box-shadow:0 0 0 4px #2454d612; outline:0; }
+#okomunikacija input::placeholder,#okomunikacija textarea::placeholder { color:#7a889d; font-style:normal; }
+#okomunikacija .form-text { color:#61718a; font-size:11px; line-height:1.65; margin-top:8px; }
+#okomunikacija .form-check { font-size:12px; color:#415570; }
+#okomunikacija .form-check-input { accent-color:#2454d6; border-color:#becde0; }
+#okomunikacija .form-check-input:checked { background-color:#2454d6; border-color:#2454d6; }
+#okomunikacija .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:42px; border-radius:11px; padding:10px 16px; font-family:inherit;
+    font-size:13px; font-weight:650; line-height:1.35; text-decoration:none;
+    box-shadow:none; transition:background-color .15s,box-shadow .15s;
+}
+#okomunikacija :is(.btn-primary,.btn-success) { background:linear-gradient(115deg,#2454d6,#164f55); color:#fff; border:1px solid transparent; box-shadow:0 5px 12px #2454d620; }
+#okomunikacija :is(.btn-primary,.btn-success):hover { background:#1e49bd; color:#fff; box-shadow:0 7px 16px #2454d62b; }
+#okomunikacija :is(.btn-secondary,.btn-outline-primary,.btn-outline-secondary) { background:#f0f4ff; color:#2454d6; border:1px solid #d5dfff; }
+#okomunikacija :is(.btn-secondary,.btn-outline-primary,.btn-outline-secondary):hover { background:#e2ebff; color:#183fa8; border-color:#adc2fa; }
+#okomunikacija .ok-preview-card .btn-danger { background:linear-gradient(115deg,#2454d6,#164f55); color:#fff; border:1px solid transparent; box-shadow:0 5px 12px #2454d620; }
+#okomunikacija .ok-preview-card .btn-danger:hover { background:#1e49bd; }
+#okomunikacija .btn-outline-danger { color:#b43848; border:1px solid #edcbd2; background:#fff5f6; }
+#okomunikacija .btn-outline-danger:hover { background:#fce4e8; }
+#okomunikacija .btn-sm { min-height:32px; padding:6px 10px; font-size:12px; }
+#okomunikacija .btn:disabled { opacity:.55; cursor:not-allowed; box-shadow:none; }
+#okomunikacija .ok-recipients-card .btn-secondary { width:100%; }
+#okomunikacija .ok-table-scroll { border:1px solid #e2e8f1; border-radius:13px; }
+#okomunikacija .table { font-size:13px; --table-striped-bg:#f8faff; --bs-table-striped-bg:#f8faff; }
+#okomunikacija .table th { background:#f1f5fb; color:#61718a; font-size:11px; padding:13px 16px; letter-spacing:.025em; }
+#okomunikacija .table td { padding:13px 16px; border-color:#edf1f6; color:#17324a; }
+#okomunikacija .ok-suite-footer { background:#fff; border:1px solid var(--ok-line); border-radius:18px; padding:20px; box-shadow:0 6px 18px #192b4810; }
+/* Frame only: preserve editor controls and the authored email's own styling. */
+#okomunikacija .ok-message-card :is(.tox-tinymce,.mce-tinymce) { border:1px solid #dbe3ef!important; border-radius:12px; box-shadow:0 3px 10px #192b4808; overflow:hidden; max-width:100%; }
+#okomunikacija .ok-message-card :is(.tox-toolbar,.tox-toolbar__primary,.mce-toolbar-grp) { background:#f8faff; }
+#okomunikacija :is(a,button,input,select,textarea,[tabindex]):focus-visible { outline:3px solid #6689e9; outline-offset:3px; }
+@media(max-width:1199px) {
+    #okomunikacija .ok-compose-layout { grid-template-columns:minmax(0,1fr); }
+    #okomunikacija .ok-suite-header { flex-direction:column; align-items:flex-start; }
+    #okomunikacija .ok-recipients-card .row.g-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    #okomunikacija .ok-recipients-card .row.g-3 > :first-child,#okomunikacija .ok-recipients-card .row.g-3 > :nth-child(5) { grid-column:auto; }
+}
+@media(max-width:767px) {
+    #okomunikacija { padding:12px; }
+    #okomunikacija .ok-compose-layout { gap:18px; }
+    #okomunikacija .ok-recipients-card .row.g-3 { grid-template-columns:minmax(0,1fr); }
+    #okomunikacija .card-header,#okomunikacija .card-body { padding:16px; }
+    #okomunikacija .ok-suite-header { padding:18px; }
+    #okomunikacija .ok-suite-title { font-size:24px; }
+    #okomunikacija .ok-suite-subtitle { overflow-wrap:anywhere; }
+    #okomunikacija .ok-suite-nav { gap:6px; }
+    #okomunikacija .ok-suite-chip { font-size:12px; padding:8px 10px; }
+}
+
+@media(prefers-reduced-motion:reduce) { #okomunikacija .btn { transition:none; } }
+
+#okomunikacija .ok-recipients-card .row.g-3 > .ok-group-field {grid-column:1/-1}
+#okomunikacija .ok-group-field fieldset {border:0;padding:0;margin:0}
+#okomunikacija .ok-group-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;max-height:210px;overflow:auto;padding:6px}
+#okomunikacija .ok-group-choice {display:flex;align-items:center;gap:9px;padding:10px 12px;background:#f6f8fd;border:1px solid #dfe6ef;border-radius:10px;font-size:12px;cursor:pointer}
+#okomunikacija .ok-group-choice:has(input:checked) {background:#edf2ff;border-color:#8da9f1;color:#1748be}
+#okomunikacija .ok-group-choice input {accent-color:#2454d6;flex:none}
+#okomunikacija .ok-schedule-controls {background:#f8faff;padding:20px;border:1px solid #dfe6ef;border-radius:14px;margin:20px 0;max-width:720px}

@@ -19,9 +19,10 @@ final class Notices
     public function inbox(int $before = 0, string $filter = 'all'): array
     {
         $this->auth();
-        $sql = 'SELECT n.id,n.title,n.body,n.created_at,n.requires_response,u.name AS sender,r.read_at,r.answer,r.answered_at'
+        $sql = 'SELECT n.id,n.created_by,n.title,n.body,n.created_at,n.requires_response,u.name AS sender,r.read_at,r.answer,r.answered_at'
             . ' FROM #__opranesimai_notices n JOIN #__opranesimai_recipients r ON r.notice_id=n.id'
-            . ' LEFT JOIN #__users u ON u.id=n.created_by WHERE r.user_id=' . $this->actor;
+            . ' LEFT JOIN #__users u ON u.id=n.created_by WHERE NOT EXISTS (SELECT 1 FROM #__opranesimai_trash t WHERE t.notice_id=n.id) AND r.user_id=' . $this->actor;
+        $sql .= ' AND '.($filter==='trash'?'':'NOT ').'EXISTS (SELECT 1 FROM #__opranesimai_hidden h WHERE h.notice_id=n.id AND h.user_id='.$this->actor.')';
         if ($before>0) { $sql .= ' AND n.id<' . $before; }
         if ($filter==='unread') { $sql .= ' AND r.read_at IS NULL'; }
         if ($filter==='invites') { $sql .= ' AND n.requires_response=1'; }
@@ -30,14 +31,14 @@ final class Notices
     public function unread(): int
     {
         $this->auth();
-        return (int)$this->db->setQuery('SELECT COUNT(*) FROM #__opranesimai_recipients WHERE user_id=' . $this->actor . ' AND read_at IS NULL')->loadResult();
+        return (int)$this->db->setQuery('SELECT COUNT(*) FROM #__opranesimai_recipients r WHERE NOT EXISTS (SELECT 1 FROM #__opranesimai_trash t WHERE t.notice_id=r.notice_id) AND NOT EXISTS (SELECT 1 FROM #__opranesimai_hidden h WHERE h.notice_id=r.notice_id AND h.user_id='.$this->actor.') AND user_id=' . $this->actor . ' AND read_at IS NULL')->loadResult();
     }
     public function notice(int $id): object
     {
         $this->auth();
         $row = $this->db->setQuery('SELECT n.*,r.read_at,r.answer,r.answered_at,u.name AS sender FROM #__opranesimai_notices n'
             . ' JOIN #__opranesimai_recipients r ON r.notice_id=n.id LEFT JOIN #__users u ON u.id=n.created_by'
-            . ' WHERE n.id=' . $id . ' AND r.user_id=' . $this->actor)->loadObject();
+            . ' WHERE NOT EXISTS (SELECT 1 FROM #__opranesimai_trash t WHERE t.notice_id=n.id) AND n.id=' . $id . ' AND r.user_id=' . $this->actor)->loadObject();
         if (!$row) { throw new \RuntimeException('Pranešimas nerastas.',404); }
         unset($row->request_key); return $row;
     }
@@ -108,10 +109,11 @@ final class Notices
         $row=$this->db->setQuery('SELECT * FROM #__opranesimai_notices WHERE id='.$id.($this->super?'':' AND created_by='.$this->actor))->loadObject();
         if (!$row) { throw new \RuntimeException('Pranešimas nerastas.',404); } return $row;
     }
-    public function sent(): array
+    public function sent(bool $trashed = false, bool $personal = false): array
     {
         $this->manage();
-        $where=$this->super?'':' WHERE n.created_by='.$this->actor;
+        $where=' WHERE '.($trashed?'':'NOT ').'EXISTS (SELECT 1 FROM #__opranesimai_trash t WHERE t.notice_id=n.id)'.($this->super?'':' AND n.created_by='.$this->actor);
+        if (!$trashed) {$where.=' AND '.($personal?'':'NOT ').'EXISTS (SELECT 1 FROM #__opranesimai_hidden h WHERE h.notice_id=n.id AND h.user_id='.$this->actor.')';}
         return $this->db->setQuery("SELECT n.id,n.title,n.created_at,n.requires_response,COUNT(r.id) AS total,"
             . " SUM(CASE WHEN r.read_at IS NOT NULL THEN 1 ELSE 0 END) AS seen,"
             . " SUM(CASE WHEN r.answer='yes' THEN 1 ELSE 0 END) AS yes_count,"
@@ -119,9 +121,58 @@ final class Notices
             . ' FROM #__opranesimai_notices n LEFT JOIN #__opranesimai_recipients r ON r.notice_id=n.id'.$where
             . ' GROUP BY n.id,n.title,n.created_at,n.requires_response ORDER BY n.id DESC',0,100)->loadObjectList() ?: [];
     }
+    public function hide(int $id, bool $restore = false): void
+    {
+        $this->auth();
+        $allowed=(int)$this->db->setQuery('SELECT COUNT(*) FROM #__opranesimai_recipients WHERE notice_id='.$id.' AND user_id='.$this->actor)->loadResult();
+        if (!$allowed) {$this->own($id);}
+        $db=$this->db;$db->transactionStart();
+        try {
+            $db->setQuery('UPDATE #__opranesimai_notices SET id=id WHERE id='.$id)->execute();
+            $db->setQuery('DELETE FROM #__opranesimai_hidden WHERE notice_id='.$id.' AND user_id='.$this->actor)->execute();
+            if (!$restore) {$row=(object)['notice_id'=>$id,'user_id'=>$this->actor];$db->insertObject('#__opranesimai_hidden',$row);}
+            $db->transactionCommit();
+        } catch (\Throwable $e) {$db->transactionRollback();throw $e;}
+    }
+    public function trash(int $id): void
+    {
+        $this->own($id);$db=$this->db;$db->transactionStart();
+        try {
+            // Serialize trash/restore/purge on this notice (also supported by test SQLite).
+            $db->setQuery('UPDATE #__opranesimai_notices SET id=id WHERE id='.$id)->execute();
+            if (!(int)$db->setQuery('SELECT COUNT(*) FROM #__opranesimai_trash WHERE notice_id='.$id)->loadResult()) {
+                $row=(object)['notice_id'=>$id,'trashed_at'=>gmdate('Y-m-d H:i:s'),'trashed_by'=>$this->actor];
+                $db->insertObject('#__opranesimai_trash',$row);
+            }
+            $db->setQuery("UPDATE #__opranesimai_push_queue SET status='skipped' WHERE notice_id=".$id." AND status IN ('pending','sending')")->execute();
+            $db->transactionCommit();
+        } catch (\Throwable $e) {$db->transactionRollback();throw $e;}
+    }
+    public function restore(int $id): void
+    {
+        $this->own($id);
+        // Keep original responses and read state; do not resend old push notifications.
+        $this->db->setQuery('DELETE FROM #__opranesimai_trash WHERE notice_id='.$id)->execute();
+    }
+    public function purge(int $id): void
+    {
+        $this->own($id);$db=$this->db;$db->transactionStart();
+        try {
+            $db->setQuery('UPDATE #__opranesimai_notices SET id=id WHERE id='.$id)->execute();
+            if (!(int)$db->setQuery('SELECT COUNT(*) FROM #__opranesimai_trash WHERE notice_id='.$id)->loadResult()) {
+                throw new \RuntimeException('Pirmiausia perkelkite pranešimą į šiukšlinę.',422);
+            }
+            foreach (['opranesimai_push_queue','opranesimai_recipients','opranesimai_trash','opranesimai_hidden'] as $table) {
+                $db->setQuery('DELETE FROM #__'.$table.' WHERE notice_id='.$id)->execute();
+            }
+            $db->setQuery('DELETE FROM #__opranesimai_notices WHERE id='.$id)->execute();
+            $db->transactionCommit();
+        } catch (\Throwable $e) {$db->transactionRollback();throw $e;}
+    }
     public function results(int $id): array
     {
         $notice=$this->own($id);unset($notice->request_key);
+        $notice->trashed=(bool)$this->db->setQuery('SELECT COUNT(*) FROM #__opranesimai_trash WHERE notice_id='.$id)->loadResult();
         $rows=$this->db->setQuery('SELECT r.user_id,u.name,r.answer,r.read_at,r.answered_at FROM #__opranesimai_recipients r'
             . ' LEFT JOIN #__users u ON u.id=r.user_id WHERE r.notice_id='.$id.' ORDER BY u.name,r.user_id')->loadObjectList() ?: [];
         return ['notice'=>$notice,'recipients'=>$rows];

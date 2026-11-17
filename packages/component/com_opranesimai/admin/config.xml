@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<config><fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL"><field name="rules" type="rules" label="JCONFIG_PERMISSIONS_LABEL" component="com_opranesimai" section="component" /></fieldset></config>
+<config><fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL"><field name="rules" type="rules" filter="rules" validate="rules" label="JCONFIG_PERMISSIONS_LABEL" component="com_opranesimai" section="component" /></fieldset></config>

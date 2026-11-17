@@ -39,12 +39,17 @@ final class ApiController extends BaseController {
    $post=$this->input->post;$id=$this->input->getInt('id',0);
    $stage=$action;
    $data=match($action){
-    'bootstrap'=>['user'=>['id'=>(int)$user->id,'name'=>$user->name],'manager'=>$manager,'canSetup'=>$user->authorise('core.admin','com_opranesimai'),'csrf'=>Session::getFormToken(),'unread'=>$unread,'publicKey'=>$push->publicKey(),'pushAvailable'=>WebPush::available()],
+    'bootstrap'=>['user'=>['id'=>(int)$user->id,'name'=>$user->name],'manager'=>$manager,'canManageAll'=>$user->authorise('core.admin'),'canSetup'=>$user->authorise('core.admin','com_opranesimai'),'csrf'=>Session::getFormToken(),'unread'=>$unread,'publicKey'=>$push->publicKey(),'pushAvailable'=>WebPush::available()],
     'badge'=>['unread'=>$unread],
     'health'=>$this->health($db,$user),
     'inbox'=>$service->inbox($this->input->getInt('before',0),$this->input->getCmd('filter','all')),
     'notice'=>$service->notice($id),
-    'sent'=>$service->sent(),
+    'sent'=>$service->sent($this->input->getBool('trashed',false),$this->input->getBool('personal',false)),
+    'hide'=>$this->done(fn()=>$service->hide($post->getInt('id',0))),
+    'unhide'=>$this->done(fn()=>$service->hide($post->getInt('id',0),true)),
+    'trash'=>$this->done(fn()=>$service->trash($post->getInt('id',0))),
+    'restore'=>$this->done(fn()=>$service->restore($post->getInt('id',0))),
+    'purge'=>$this->done(fn()=>$service->purge($post->getInt('id',0))),
     'results'=>$service->results($id),
     'groups'=>$service->groups(),
     'preview'=>['count'=>count($service->audience($post->get('groups',[],'array')))],
@@ -52,6 +57,7 @@ final class ApiController extends BaseController {
     'read'=>$this->done(fn()=>$service->read($post->getInt('id',0))),
     'respond'=>$service->respond($post->getInt('id',0),$post->getCmd('answer','')),
     'subscribe'=>$this->done(fn()=>$push->subscribe((int)$user->id,$post->getString('endpoint',''))),
+    'resetdevices'=>$this->done(fn()=>$push->resetDevices((int)$user->id)),
     'unsubscribe'=>$this->done(fn()=>$push->unsubscribe((int)$user->id,$post->getString('endpoint',''))),
     'setup'=>$this->setup($push,$user),
     'logout'=>$this->done(function() use($user){if(!$this->app->logout((int)$user->id)){throw new \RuntimeException('Nepavyko atsijungti.',500);}}),

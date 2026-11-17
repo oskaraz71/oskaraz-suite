@@ -1,0 +1,1 @@
+-- oSecurity 0.2.3: produkto pavadinimo suvienodinimas; duomenų bazės struktūra nesikeičia.

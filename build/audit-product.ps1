@@ -66,8 +66,10 @@ else {
             Add-ReportLine ("  tipas: " + $xml.extension.type)
             Add-ReportLine ("  name: " + $xml.extension.name)
             Add-ReportLine ("  version: " + $xml.extension.version)
-            Add-ReportLine ("  namespace: " + $xml.extension.namespace.'#text')
-            Add-ReportLine ("  administration/files folder: " + $xml.extension.administration.files.folder)
+            $namespaceNode = $xml.SelectSingleNode('/extension/namespace')
+            if ($null -ne $namespaceNode) { Add-ReportLine ("  namespace: " + $namespaceNode.InnerText) }
+            $adminFilesNode = $xml.SelectSingleNode('/extension/administration/files')
+            if ($null -ne $adminFilesNode) { Add-ReportLine ("  administration/files folder: " + $adminFilesNode.GetAttribute('folder')) }
         }
         catch {
             Add-ReportLine ("  XML klaida: " + $_.Exception.Message)

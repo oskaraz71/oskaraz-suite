@@ -16,6 +16,18 @@ final class ModuleRegistry
     public static function getModules(): array
     {
         $modules = [
+            [
+                'id'          => 'notifications',
+                'title'       => 'oPranešimai',
+                'type'        => 'component',
+                'element'     => 'com_opranesimai',
+                'iconType'    => 'image',
+                'icon'        => 'notifications.svg',
+                'iconClass'   => 'osk-icon-communication',
+                'description' => 'Pranešimai, kvietimai ir narių atsakymai.',
+                'lines'       => ['Dėžutė' => 'PWA', 'Atsakymai' => 'Taip / Ne'],
+                'button'      => 'Valdyti',
+            ],
 
             [
                 'id'          => 'opengraph',
@@ -36,17 +48,16 @@ final class ModuleRegistry
 
             [
                 'id'          => 'security',
-                'title'       => 'Security',
-                'type'        => 'plugin',
-                'folder'      => 'system',
-                'element'     => 'oskarazsecurity',
+                'title'       => 'oSecurity',
+                'type'        => 'component',
+                'element'     => 'com_osecurity',
                 'iconType'    => 'image',
                 'icon'        => 'security.svg',
                 'iconClass'   => 'osk-icon-security',
-                'description' => 'Svetainės saugumo stebėsena.',
+                'description' => 'Svetainės auditas, vientisumas ir incidentų prevencija.',
                 'lines'       => [
-                    'File Integrity' => '—',
-                    'Malware Scan'   => '—',
+                    'Failų auditas'     => '—',
+                    'Kopijų priminimas' => '—',
                 ],
                 'button'      => 'Valdyti',
             ],
@@ -70,7 +81,7 @@ final class ModuleRegistry
 
             [
                 'id'          => 'communication',
-                'title'       => 'Komunikacija',
+                'title'       => 'oKomunikacija',
                 'type'        => 'component',
                 'element'     => 'com_memberreminders',
                 'iconType'    => 'image',
@@ -102,13 +113,13 @@ final class ModuleRegistry
 
             [
                 'id'          => 'diagnostics',
-                'title'       => 'Diagnostics',
+                'title'       => 'oDiagnostic',
                 'type'        => 'component',
                 'element'     => 'com_oskarazdiagnostics',
                 'iconType'    => 'image',
                 'icon'        => 'diagnostics.svg',
                 'iconClass'   => 'osk-icon-diagnostics',
-                'description' => 'Sistemos diagnostika.',
+                'description' => 'Svetainės diagnostika ir metaduomenų redagavimas.',
                 'lines'       => [
                     'Paskutinis' => '—',
                     'Rezultatas' => '—',

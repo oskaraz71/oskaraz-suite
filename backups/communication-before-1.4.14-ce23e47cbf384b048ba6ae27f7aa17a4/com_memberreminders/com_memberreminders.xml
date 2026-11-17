@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+    <name>COM_MEMBERREMINDERS</name>
+    <author>Oskaras Jankauskas | Oskaraz</author>
+    <creationDate>2026-11-05</creationDate>
+    <version>1.4.13</version>
+    <description>
+        Professional communication component for Joomla CMS.
+        Part of the Oskaraz product family.
+    </description>
+    <namespace path="src">Oskaras\Component\Memberreminders</namespace>
+    <administration>
+        <menu img="class:envelope">
+            COM_MEMBERREMINDERS
+        </menu>
+        <files folder="admin">
+            <folder>services</folder>
+            <folder>src</folder>
+            <folder>tmpl</folder>
+            <folder>sql</folder>
+        </files>
+        <languages folder="admin/language">
+            <language tag="en-GB">en-GB/com_memberreminders.ini</language>
+            <language tag="en-GB">en-GB/com_memberreminders.sys.ini</language>
+            <language tag="lt-LT">lt-LT/com_memberreminders.ini</language>
+            <language tag="lt-LT">lt-LT/com_memberreminders.sys.ini</language>
+        </languages>
+    </administration>
+    <media destination="com_memberreminders" folder="media">
+        <folder>css</folder>
+        <folder>images</folder>
+    </media>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8">
+                sql/install.mysql.utf8.sql
+            </file>
+        </sql>
+    </install>
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8">
+                sql/uninstall.mysql.utf8.sql
+            </file>
+        </sql>
+    </uninstall>
+</extension>

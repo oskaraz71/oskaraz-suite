@@ -17,8 +17,10 @@ packages/
 ├── plugins/
 │   ├── system/
 │   │   ├── oskarazopengraph
-│   │   ├── oskarazsecurity
 │   │   └── oskarazseo
+├── component/
+│   ├── com_oskarazsuite
+│   └── com_osecurity
 │
 ├── library/
 │   └── lib_oskarazsuite
@@ -73,6 +75,17 @@ docs/component_preview.png
 Joks naujas UI nekuriamas.
 
 Tik įgyvendinamas patvirtintas maketas.
+
+---
+
+## oSecurity
+
+`com_osecurity` yra atskiras, Oskaraz Suite Dashboard registruojamas administravimo komponentas. Jo taisyklių branduolys pirmiausia tikrinamas nepriklausomu `tools/osecurity` kopijų skeneriu.
+
+- 0.1.x versijos yra tik skaitančios.
+- Kontrolinių sumų bazė nelaikoma nepasirašyta viešame kataloge.
+- Automatinio trynimo nėra.
+- Būsimas karantinas galimas tik su atsargine kopija ir aiškiu administratoriaus patvirtinimu.
 
 ---
 

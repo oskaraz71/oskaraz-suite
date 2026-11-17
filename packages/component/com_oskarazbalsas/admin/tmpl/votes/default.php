@@ -8,20 +8,24 @@ use Joomla\CMS\Router\Route;
 HTMLHelper::_('behavior.multiselect');
 $listOrder = $this->escape($this->state->get('list.ordering'));
 $listDirn = $this->escape($this->state->get('list.direction'));
+$pageTitle = Text::_('COM_OSKARAZBALSAS_VOTES');
+$pageSubtitle = Text::_('COM_OSKARAZBALSAS_VOTES_SUBTITLE');
 ?>
+<?php require __DIR__ . '/../layouts/header.php'; ?>
+
 <form action="<?= Route::_('index.php?option=com_oskarazbalsas&view=votes'); ?>" method="post" name="adminForm" id="adminForm">
-  <div class="row mb-3">
-    <div class="col-md-6"><input type="text" name="filter_search" value="<?= $this->escape($this->state->get('filter.search')); ?>" class="form-control" placeholder="<?= Text::_('JSEARCH_FILTER'); ?>"></div>
-    <div class="col-md-3">
+  <div class="ob-filterbar">
+    <div class="ob-filterbar__search"><input type="text" name="filter_search" value="<?= $this->escape($this->state->get('filter.search')); ?>" class="form-control" placeholder="<?= Text::_('JSEARCH_FILTER'); ?>"></div>
+    <div class="ob-filterbar__select">
       <select name="filter_state" class="form-select" onchange="this.form.submit()">
-        <option value=""><?= Text::_('JOPTION_SELECT_STATUS'); ?></option>
+        <option value=""><?= Text::_('COM_OSKARAZBALSAS_SELECT_STATUS'); ?></option>
         <?php foreach (['draft','ready','test','active','paused','finished','archived'] as $status) : ?>
           <option value="<?= $status; ?>" <?= $this->state->get('filter.state') === $status ? 'selected' : ''; ?>><?= Text::_('COM_OSKARAZBALSAS_STATE_' . strtoupper($status)); ?></option>
         <?php endforeach; ?>
       </select>
     </div>
   </div>
-  <div class="card">
+  <div class="ob-panel ob-table-panel">
     <div class="table-responsive">
       <table class="table table-striped align-middle mb-0">
         <thead><tr>
@@ -43,7 +47,7 @@ $listDirn = $this->escape($this->state->get('list.direction'));
             <td><?= $item->starts_at ? HTMLHelper::_('date', $item->starts_at, 'Y-m-d H:i') : '—'; ?></td>
             <td><?= $item->ends_at ? HTMLHelper::_('date', $item->ends_at, 'Y-m-d H:i') : '—'; ?></td>
             <td class="text-center"><?= (int) $item->voter_count; ?></td>
-            <td class="text-center"><span class="badge bg-info text-dark"><?= Text::_('COM_OSKARAZBALSAS_STATE_' . strtoupper((string) $item->state)); ?></span></td>
+            <td class="text-center"><span class="ob-status ob-status--<?= htmlspecialchars((string) $item->state, ENT_QUOTES, 'UTF-8'); ?>"><?= Text::_('COM_OSKARAZBALSAS_STATE_' . strtoupper((string) $item->state)); ?></span></td>
             <td class="text-center"><?= (int) $item->id; ?></td>
           </tr>
         <?php endforeach; ?>
@@ -59,3 +63,5 @@ $listDirn = $this->escape($this->state->get('list.direction'));
   <input type="hidden" name="filter_order_Dir" value="<?= $listDirn; ?>">
   <?= HTMLHelper::_('form.token'); ?>
 </form>
+
+<?php require __DIR__ . '/../layouts/footer.php'; ?>

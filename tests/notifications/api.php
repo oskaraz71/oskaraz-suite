@@ -41,7 +41,7 @@ check((new RequestInput([]))->getInt('before')===null,'Joomla returns null for m
 foreach(['notice','results'] as $action){[, $code]=request($manager,['action'=>$action]);check($code===404,'Missing id returns not found, not TypeError: '.$action);}
 [, $code]=request($user,['action'=>'read'],'POST');check($code===404,'Missing POST id returns not found');
 [, $code]=request($manager,['action'=>'publish','groups'=>[2]],'POST');check($code===422,'Missing text fields produce validation error');
-foreach(['publish','respond','read','subscribe','unsubscribe','setup','logout','preview'] as $action){
+foreach(['publish','respond','read','subscribe','unsubscribe','setup','logout','preview','trash','restore','purge'] as $action){
  [, $code]=request($manager,['action'=>$action],'GET');check($code===403,'GET cannot mutate: '.$action);
  [, $code]=request($manager,['action'=>$action],'POST',false);check($code===403,'CSRF required: '.$action);
 }
@@ -59,11 +59,12 @@ $db->setQuery("INSERT INTO #__scheduler_tasks VALUES (1,'opranesimai.push',1,'20
 [$health,$code]=request($manager,['action'=>'health']);check($code===200&&$health['data']['remember']&&$health['data']['taskPlugin']&&count($health['data']['tasks'])===1,'Administrator sees real plugin and scheduler state');
 foreach([new TestAccount(2),new TestAccount(2,true)] as $notSender){
  [$boot,$code]=request($notSender,['action'=>'bootstrap']);check(!$boot['data']['manager'],'Member and core.manage alone cannot send');
- foreach(['publish','preview'] as $action){[, $code]=request($notSender,['action'=>$action,'groups'=>[2]],'POST');check($code===403,'Non-sender POST rejected: '.$action);}
+ foreach(['publish','preview','trash','restore','purge'] as $action){[, $code]=request($notSender,['action'=>$action,'groups'=>[2]],'POST');check($code===403,'Non-sender POST rejected: '.$action);}
  foreach(['groups','sent','results'] as $action){[, $code]=request($notSender,['action'=>$action,'id'=>1]);check($code===403,'Non-sender read rejected: '.$action);}
 }
 [$boot,$code]=request(new TestAccount(2,false,false,true),['action'=>'bootstrap']);check($boot['data']['manager'],'Explicit sending permission grants sender UI');
 [, $code]=request(new TestAccount(2,false,false,true),['action'=>'preview','groups'=>[2]],'POST');check($code===200,'Designated sender may select recipients');
+[$sent,$code]=request(new TestAccount(2,false,false,true),['action'=>'publish','title'=>'Sender permission regression','body'=>'Local test only','groups'=>[2],'nonce'=>str_repeat('e',32)],'POST');check($code===200 && (int)($sent['data']['id']??0)>0,'Non-super user with send permission can publish');
 Joomla\CMS\Uri\Uri::$scheme='http';[, $code]=request($manager,['action'=>'bootstrap']);check($code===403,'Insecure production HTTP denied');
 echo "All API boundary checks passed.\n";
 ob_end_flush();

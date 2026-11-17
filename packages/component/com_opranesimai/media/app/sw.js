@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='opranesimai-shell-0.2.0';
-const ASSETS=['./index.html','./app.css','./app.js?v=0.2.0','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='opranesimai-shell-0.3.2';
+const ASSETS=['./index.html','./app.css?v=0.3.2','./app.js?v=0.3.2','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('opranesimai-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
@@ -28,6 +28,9 @@ async function badge(count){
 async function closeNotifications(){
  const notices=await self.registration.getNotifications({tag:'opranesimai-inbox'});notices.forEach(n=>n.close());
 }
+const SETTINGS='opranesimai-device-settings';
+const soundURL=new URL('./sound-preference',self.registration.scope).href;
+async function soundEnabled(){try{const saved=await (await caches.open(SETTINGS)).match(soundURL);return !saved||(await saved.text())!=='off';}catch{return true;}}
 async function push(){
  let count;
  try{count=await unreadCount();}catch{/* Network failure must not suppress the visible push. */}
@@ -37,12 +40,13 @@ async function push(){
   count===0?'Pranešimų dėžutė atnaujinta. Visi pranešimai perskaityti.':
   Number.isInteger(count)?'Neperskaitytų pranešimų: '+count+'. Atverkite savo dėžutę.':
   'Gavote naują pranešimą. Atverkite savo dėžutę.';
- await self.registration.showNotification('oPranešimai',{body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'opranesimai-inbox',silent:false,renotify:true,data:{url:new URL('index.html',self.registration.scope).href}});
+ await self.registration.showNotification('oPranešimai',{body,icon:'./icon-192.png',badge:'./icon-192.png',tag:'opranesimai-inbox',silent:!(await soundEnabled()),renotify:true,data:{url:new URL('index.html',self.registration.scope).href}});
  const clients=await self.clients.matchAll({type:'window'});clients.forEach(client=>client.postMessage({type:'inbox-updated'}));
 }
 self.addEventListener('push',event=>event.waitUntil(push()));
 self.addEventListener('message',event=>{
  if(!event.source?.url?.startsWith(self.registration.scope))return;
+ if(event.data?.type==='sound-preference'&&typeof event.data.enabled==='boolean')event.waitUntil(caches.open(SETTINGS).then(cache=>cache.put(soundURL,new Response(event.data.enabled?'on':'off'))));
  if(event.data?.type==='clear-private')event.waitUntil(Promise.all([badge(0),closeNotifications()]));
  if(event.data?.type==='refresh-badge')event.waitUntil((async()=>{
   try{const count=await unreadCount();await badge(count||0);if(!count)await closeNotifications();}catch{}

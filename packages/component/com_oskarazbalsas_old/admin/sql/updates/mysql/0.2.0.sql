@@ -1,1 +1,0 @@
--- Oskaraz eBalsas 0.2.0: administravimo CRUD naudoja 0.1.0 sukurtą duomenų struktūrą.

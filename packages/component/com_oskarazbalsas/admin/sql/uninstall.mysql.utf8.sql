@@ -1,5 +1,15 @@
+DROP TABLE IF EXISTS `#__oskarazbalsas_email_templates`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_notifications`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_protocols`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_voter_submissions`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_ballot_answers`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_ballot_questions`;
 DROP TABLE IF EXISTS `#__oskarazbalsas_voters`;
 DROP TABLE IF EXISTS `#__oskarazbalsas_audit`;
 DROP TABLE IF EXISTS `#__oskarazbalsas_ballots`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_question_options`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_questions`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_candidates`;
 DROP TABLE IF EXISTS `#__oskarazbalsas_options`;
 DROP TABLE IF EXISTS `#__oskarazbalsas_votes`;
+DROP TABLE IF EXISTS `#__oskarazbalsas_organizations`;

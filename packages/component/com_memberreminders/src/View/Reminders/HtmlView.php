@@ -20,6 +20,8 @@ class HtmlView extends BaseHtmlView
     public array $events = [];
     public array $currentTemplate = [];
     public string $tab = 'send';
+    public array $scheduled = [];
+    public bool $schedulerReady = false;
 
     public function display($tpl = null): void
     {
@@ -38,10 +40,14 @@ class HtmlView extends BaseHtmlView
         $this->events = $model->getJEvents();
         $this->currentTemplate = $model->getSelectedTemplate($app->input->getArray());
 
-        if ($this->tab === 'history') {
+        $this->schedulerReady = $model->schedulerReady();
+        if ($this->tab === 'scheduled') {
+            $this->scheduled = $model->getScheduled();
+        } elseif ($this->tab === 'history') {
             $this->history = $model->getHistory($app->input->getArray());
         } else {
             $previewInput = $app->input->getArray();
+            $previewInput['group_ids'] = $app->input->get('group_ids', [], 'array');
             $previewInput['additional_emails'] = $app->input->getString('additional_emails', '');
             try {
                 $this->preview = $model->getPreview($previewInput);

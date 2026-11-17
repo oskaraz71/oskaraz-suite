@@ -1,0 +1,1 @@
+-- Version 0.10.1: unambiguous post-vote receipt and no-cache response.

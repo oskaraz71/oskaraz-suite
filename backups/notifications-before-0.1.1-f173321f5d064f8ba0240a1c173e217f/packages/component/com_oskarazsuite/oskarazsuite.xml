@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade" version="6.0">
+    <name>COM_OSKARAZSUITE</name>
+    <author>Oskaras Jankauskas</author>
+    <creationDate>2026-07-08</creationDate>
+    <copyright>(C) Oskaraz.lt</copyright>
+    <license>GNU GPL v2 or later</license>
+    <authorEmail>oskaraz71@gmail.com</authorEmail>
+    <authorUrl>https://oskaraz.lt</authorUrl>
+    <version>0.4.9</version>
+    <description>COM_OSKARAZSUITE_XML_DESCRIPTION</description>
+    <namespace path="src">Oskaraz\Component\OskarazSuite</namespace>
+    <administration>
+        <menu img="class:home">
+            Oskaraz Suite
+        </menu>
+        <files folder="admin">
+            <filename>index.html</filename>
+            <filename>oskarazsuite.php</filename>
+            <filename>config.xml</filename>
+            <folder>language</folder>
+            <folder>media</folder>
+            <folder>src</folder>
+            <folder>tmpl</folder>
+        </files>
+    </administration>
+    <site>
+        <files folder="site">
+            <filename>index.html</filename>
+        </files>
+    </site>
+</extension>

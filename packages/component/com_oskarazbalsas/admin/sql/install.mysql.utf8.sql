@@ -1,3 +1,19 @@
+CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_organizations` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `code` varchar(100) NOT NULL DEFAULT '',
+  `address` text NULL,
+  `logo` varchar(500) NOT NULL DEFAULT '',
+  `state` tinyint NOT NULL DEFAULT 1,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_name_code` (`name`, `code`),
+  KEY `idx_state_name` (`state`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_votes` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(255) NOT NULL,
@@ -7,6 +23,20 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_votes` (
   `visibility` varchar(20) NOT NULL DEFAULT 'secret',
   `results_mode` varchar(20) NOT NULL DEFAULT 'after_close',
   `voting_mode` varchar(20) NOT NULL DEFAULT 'automatic',
+  `link_voting` tinyint NOT NULL DEFAULT 0,
+  `quorum_required` tinyint NOT NULL DEFAULT 0,
+  `quorum_count` int unsigned NOT NULL DEFAULT 0,
+  `organization_id` int unsigned NOT NULL DEFAULT 0,
+  `organization_name` varchar(255) NOT NULL DEFAULT '',
+  `organization_code` varchar(100) NOT NULL DEFAULT '',
+  `organization_address` text NULL,
+  `organization_logo` varchar(500) NOT NULL DEFAULT '',
+  `chairman` varchar(255) NOT NULL DEFAULT '',
+  `secretary` varchar(255) NOT NULL DEFAULT '',
+  `meeting_place` varchar(255) NOT NULL DEFAULT '',
+  `email_template_id` int unsigned NOT NULL DEFAULT 0,
+  `email_subject` varchar(255) NOT NULL DEFAULT '',
+  `email_body` mediumtext NULL,
   `starts_at` datetime NULL,
   `ends_at` datetime NULL,
   `state` varchar(20) NOT NULL DEFAULT 'draft',
@@ -38,7 +68,7 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_options` (
 CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_ballots` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `vote_id` int unsigned NOT NULL,
-  `voter_id` bigint unsigned NOT NULL,
+  `voter_id` bigint unsigned NULL,
   `user_id` int unsigned NULL,
   `ballot_hash` char(64) NOT NULL,
   `submitted_at` datetime NOT NULL,
@@ -54,12 +84,46 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_ballots` (
   DEFAULT CHARSET=utf8mb4
   DEFAULT COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_voter_submissions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `vote_id` int unsigned NOT NULL,
+  `voter_id` bigint unsigned NOT NULL,
+  `question_id` int unsigned NOT NULL DEFAULT 0,
+  `submitted_at` datetime NOT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_voter_question` (`vote_id`, `voter_id`, `question_id`),
+  KEY `idx_vote_question` (`vote_id`, `question_id`),
+  KEY `idx_voter_id` (`voter_id`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_ballot_questions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ballot_id` bigint unsigned NOT NULL,
+  `vote_id` int unsigned NOT NULL,
+  `question_id` int unsigned NOT NULL,
+  `submitted_at` datetime NOT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_ballot_question` (`ballot_id`, `question_id`),
+  KEY `idx_ballot_id` (`ballot_id`),
+  KEY `idx_vote_id` (`vote_id`),
+  KEY `idx_question_id` (`question_id`),
+  KEY `idx_vote_question` (`vote_id`, `question_id`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  DEFAULT COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_ballot_answers` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `ballot_id` bigint unsigned NOT NULL,
   `vote_id` int unsigned NOT NULL,
   `question_id` int unsigned NOT NULL,
   `option_id` int unsigned NOT NULL,
+  `rank_position` int unsigned NULL,
+  `points` int unsigned NOT NULL DEFAULT 1,
   `created` datetime NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_ballot_question_option`
@@ -68,7 +132,8 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_ballot_answers` (
   KEY `idx_vote_id` (`vote_id`),
   KEY `idx_question_id` (`question_id`),
   KEY `idx_option_id` (`option_id`),
-  KEY `idx_vote_question` (`vote_id`, `question_id`)
+  KEY `idx_vote_question` (`vote_id`, `question_id`),
+  KEY `idx_vote_question_option` (`vote_id`, `question_id`, `option_id`)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
   DEFAULT COLLATE=utf8mb4_unicode_ci;
@@ -95,15 +160,37 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_voters` (
   `name_snapshot` varchar(255) NOT NULL DEFAULT '',
   `source_type` varchar(20) NOT NULL DEFAULT 'manual',
   `source_reference` varchar(255) NOT NULL DEFAULT '',
+  `temporary_login` varchar(40) NULL DEFAULT NULL,
+  `temporary_password_hash` varchar(255) NULL DEFAULT NULL,
+  `access_token_hash` char(64) NULL DEFAULT NULL,
+  `expires_at` datetime NULL DEFAULT NULL,
+  `last_login_at` datetime NULL DEFAULT NULL,
+  `failed_login_attempts` int unsigned NOT NULL DEFAULT 0,
+  `locked_until` datetime NULL DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'eligible',
   `voted_at` datetime NULL,
   `created` datetime NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_vote_user` (`vote_id`, `user_id`),
   UNIQUE KEY `uniq_vote_email` (`vote_id`, `email_snapshot`),
+  UNIQUE KEY `uniq_vote_temporary_login` (`vote_id`, `temporary_login`),
+  UNIQUE KEY `uniq_access_token_hash` (`access_token_hash`),
   KEY `idx_vote_id` (`vote_id`),
   KEY `idx_email` (`email_snapshot`),
-  KEY `idx_status` (`status`)
+  KEY `idx_status` (`status`),
+  KEY `idx_vote_status_user` (`vote_id`, `status`, `user_id`),
+  KEY `idx_vote_status_login` (`vote_id`, `status`, `temporary_login`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_protocols` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `vote_id` int unsigned NOT NULL,
+  `content` mediumtext NOT NULL,
+  `checksum` char(64) NOT NULL,
+  `generated_at` datetime NOT NULL,
+  `generated_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_vote_protocol` (`vote_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
 
 
@@ -136,6 +223,7 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_questions` (
   `title` varchar(500) NOT NULL,
   `description` mediumtext NULL,
   `question_type` varchar(20) NOT NULL DEFAULT 'single',
+  `seats_count` int unsigned NOT NULL DEFAULT 1,
   `min_choices` int unsigned NOT NULL DEFAULT 1,
   `max_choices` int unsigned NOT NULL DEFAULT 1,
   `required` tinyint NOT NULL DEFAULT 1,
@@ -188,4 +276,19 @@ CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_notifications` (
   PRIMARY KEY (`id`),
   KEY `idx_vote_voter` (`vote_id`, `voter_id`),
   KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `#__oskarazbalsas_email_templates` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `subject` varchar(255) NOT NULL DEFAULT '',
+  `body` mediumtext NULL,
+  `state` tinyint NOT NULL DEFAULT 1,
+  `created` datetime NOT NULL,
+  `created_by` int unsigned NOT NULL DEFAULT 0,
+  `modified` datetime NULL,
+  `modified_by` int unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_name` (`name`),
+  KEY `idx_state_name` (`state`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;

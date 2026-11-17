@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade" version="6.0">
+ <name>COM_OPRANESIMAI</name><author>Oskaraz</author><version>0.1.0</version><description>COM_OPRANESIMAI_XML_DESCRIPTION</description>
+ <namespace path="src">Oskaraz\Component\Opranesimai</namespace>
+ <scriptfile>script.php</scriptfile>
+ <install><sql><file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file></sql></install>
+ <uninstall><sql><file driver="mysql" charset="utf8">sql/uninstall.mysql.utf8.sql</file></sql></uninstall>
+ <files folder="site"><folder>src</folder></files>
+ <administration><menu img="class:bell">COM_OPRANESIMAI</menu><files folder="admin"><folder>src</folder><folder>services</folder><folder>sql</folder><filename>access.xml</filename><filename>config.xml</filename></files><languages folder="admin/language"><language tag="lt-LT">lt-LT/com_opranesimai.sys.ini</language><language tag="en-GB">en-GB/com_opranesimai.sys.ini</language></languages></administration>
+ <media destination="com_opranesimai" folder="media"><folder>app</folder></media>
+</extension>

@@ -1,0 +1,1 @@
+-- Email template library save behaviour fix; no database schema changes.

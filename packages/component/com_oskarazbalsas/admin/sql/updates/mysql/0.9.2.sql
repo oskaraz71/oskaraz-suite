@@ -1,0 +1,1 @@
+-- Voting protocol layout and translations; no database changes.

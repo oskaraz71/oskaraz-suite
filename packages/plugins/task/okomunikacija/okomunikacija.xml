@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="task" method="upgrade">
+    <name>PLG_TASK_OKOMUNIKACIJA</name>
+    <author>Oskaraz</author>
+    <creationDate>2026-11-05</creationDate>
+    <version>1.4.15</version>
+    <description>PLG_TASK_OKOMUNIKACIJA_XML_DESCRIPTION</description>
+    <namespace path="src">Oskaras\Plugin\Task\Okomunikacija</namespace>
+    <files><folder plugin="okomunikacija">services</folder><folder>src</folder></files>
+    <languages>
+        <language tag="lt-LT">language/lt-LT/plg_task_okomunikacija.ini</language>
+        <language tag="lt-LT">language/lt-LT/plg_task_okomunikacija.sys.ini</language>
+        <language tag="en-GB">language/en-GB/plg_task_okomunikacija.ini</language>
+        <language tag="en-GB">language/en-GB/plg_task_okomunikacija.sys.ini</language>
+    </languages>
+</extension>

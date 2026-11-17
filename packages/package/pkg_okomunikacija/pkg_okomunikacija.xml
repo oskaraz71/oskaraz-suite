@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+    <name>oKomunikacija su siuntimo planuokliu</name>
+    <packagename>okomunikacija</packagename>
+    <version>1.4.15</version>
+    <creationDate>2026-11-05</creationDate>
+    <author>Oskaraz</author>
+    <description>oKomunikacija ir Joomla užduoties įskiepis atidėtam laiškų siuntimui.</description>
+    <blockChildUninstall>true</blockChildUninstall>
+    <files>
+        <file type="component" id="com_memberreminders">com_memberreminders.zip</file>
+        <file type="plugin" id="okomunikacija" group="task">plg_task_okomunikacija.zip</file>
+    </files>
+</extension>

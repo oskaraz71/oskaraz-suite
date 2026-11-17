@@ -1,4 +1,4 @@
-{
+﻿{
   "platform": {
     "name": "Oskaraz Platform",
     "version": "1.0.0"
@@ -17,7 +17,7 @@
     },
     {
       "id": "communication",
-      "name": "Oskaraz Komunikacija",
+      "name": "oKomunikacija",
       "shortName": "OK",
       "type": "component",
       "source": "packages/component/com_memberreminders",
@@ -28,7 +28,7 @@
     },
     {
       "id": "obalsas",
-      "name": "Oskaraz Balsas",
+      "name": "oBalsas",
       "shortName": "OB",
       "type": "component",
       "source": "packages/component/com_oskarazbalsas",
@@ -69,19 +69,75 @@
       "manifest": "oskarazdiagnostics.xml",
       "packageName": "com_oskarazdiagnostics",
       "layout": "component-root",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "security",
-      "name": "Oskaraz Security",
+      "name": "oSecurity",
       "shortName": "OS",
+      "type": "component",
+      "source": "packages/component/com_osecurity",
+      "manifest": "osecurity.xml",
+      "packageName": "com_osecurity",
+      "layout": "component-root",
+      "enabled": true
+    },
+    {
+      "id": "communication_task",
+      "name": "oKomunikacija – planuoklio įskiepis",
+      "shortName": "OK-TASK",
       "type": "plugin",
-      "group": "system",
-      "source": "packages/plugins/system/oskarazsecurity",
-      "manifest": "oskarazsecurity.xml",
-      "packageName": "plg_system_oskarazsecurity",
+      "group": "task",
+      "source": "packages/plugins/task/okomunikacija",
+      "manifest": "okomunikacija.xml",
+      "packageName": "plg_task_okomunikacija",
       "layout": "plugin-root",
-      "enabled": false
+      "enabled": true
+    },
+    {
+      "id": "communication_full",
+      "name": "oKomunikacija + planuoklis (visas paketas)",
+      "shortName": "OK-FULL",
+      "type": "package",
+      "source": "packages/package/pkg_okomunikacija",
+      "manifest": "pkg_okomunikacija.xml",
+      "packageName": "pkg_okomunikacija",
+      "layout": "communication-bundle",
+      "enabled": true
+    },
+    {
+      "id": "notifications",
+      "name": "oPranešimai",
+      "shortName": "notifications",
+      "type": "component",
+      "source": "packages/component/com_opranesimai",
+      "manifest": "opranesimai.xml",
+      "packageName": "com_opranesimai",
+      "layout": "component-root",
+      "enabled": true
+    },
+    {
+      "id": "notifications_task",
+      "name": "oPranešimai – telefono perspėjimų planuoklis",
+      "shortName": "notifications_task",
+      "type": "plugin",
+      "source": "packages/plugins/task/opranesimai",
+      "manifest": "opranesimai.xml",
+      "packageName": "plg_task_opranesimai",
+      "layout": "plugin-root",
+      "enabled": true,
+      "group": "task"
+    },
+    {
+      "id": "notifications_full",
+      "name": "oPranešimai + telefono perspėjimai (visas paketas)",
+      "shortName": "notifications_full",
+      "type": "package",
+      "source": "packages/package/pkg_opranesimai",
+      "manifest": "pkg_opranesimai.xml",
+      "packageName": "pkg_opranesimai",
+      "layout": "notifications-bundle",
+      "enabled": true
     }
   ]
 }

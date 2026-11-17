@@ -1,0 +1,1 @@
+-- Rich-text voter email editor and placeholder buttons; no database changes.

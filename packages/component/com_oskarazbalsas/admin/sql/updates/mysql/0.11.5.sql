@@ -1,0 +1,1 @@
+-- Candidate bulk selection controls and installer package correction; no database schema changes.

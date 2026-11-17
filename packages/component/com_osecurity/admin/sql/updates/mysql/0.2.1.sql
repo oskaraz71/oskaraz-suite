@@ -1,0 +1,1 @@
+-- OSecurity 0.2.1: duomenų bazės struktūra nesikeičia.

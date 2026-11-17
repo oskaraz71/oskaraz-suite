@@ -6,6 +6,6 @@ async function scenario({guest=false,inboxFail=false,missingSound=false,sender=f
  vm.runInContext(source,context);for(let i=0;i<10;i++)await new Promise(setImmediate);
  assert.equal(calls[0],'bootstrap','Service worker never blocks login');
  if(guest){assert.equal(element('login').hidden,false);assert.match(element('login-link').href.toString(),/session.login/);}
- else {assert.equal(element('compose').hidden,!sender);assert.equal(element('sent').hidden,!sender);assert.equal(element('app').hidden,false,'An inbox error does not hide the whole authenticated interface');if(inboxFail)assert.match(element('status').textContent,/Test server failure.*inbox/);}
+ else {assert.equal(element('compose').hidden,!sender);assert.equal(element('sent').hidden,!sender);assert.equal(element('trash').hidden,!sender);assert.equal(element('app').hidden,false,'An inbox error does not hide the whole authenticated interface');if(inboxFail)assert.match(element('status').textContent,/Test server failure.*inbox/);}
 }
 (async()=>{await scenario({guest:true});await scenario({guest:true,missingSound:true});await scenario({inboxFail:true});await scenario({missingSound:true});await scenario({sender:true});console.log('PASS: guest login, missing optional sound control, stalled service worker, signed-in inbox failure.');})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,53 @@
+<?php
+namespace Oskaras\Component\Memberreminders\Administrator\View\Reminders;
+
+defined('_JEXEC') or die;
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
+use Joomla\CMS\Toolbar\ToolbarHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
+
+class HtmlView extends BaseHtmlView
+{
+    public array $preview = [];
+    public ?array $report = null;
+    public array $history = [];
+    public array $templates = [];
+    public array $settings = [];
+    public array $groups = [];
+    public array $events = [];
+    public array $currentTemplate = [];
+    public string $tab = 'send';
+
+    public function display($tpl = null): void
+    {
+        $app = Factory::getApplication();
+        $model = $this->getModel();
+        $model->ensureTables();
+
+        if (!$model->canUseComponent()) {
+            throw new \RuntimeException('Neturite teisės naudotis komponentu.', 403);
+        }
+
+        $this->tab = $app->input->getCmd('tab', 'send');
+        $this->settings = $model->getSettings();
+        $this->templates = $model->getTemplates();
+        $this->groups = $model->getUserGroups();
+        $this->events = $model->getJEvents();
+        $this->currentTemplate = $model->getSelectedTemplate($app->input->getArray());
+
+        if ($this->tab === 'history') {
+            $this->history = $model->getHistory($app->input->getArray());
+        } else {
+            $this->preview = $model->getPreview($app->input->getArray());
+        }
+
+        $this->report = $app->getUserState('com_memberreminders.report');
+        $app->setUserState('com_memberreminders.report', null);
+
+        ToolbarHelper::title(Text::_('COM_MEMBERREMINDERS_TITLE'), 'envelope');
+        parent::display($tpl);
+    }
+}

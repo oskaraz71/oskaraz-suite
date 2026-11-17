@@ -12,6 +12,8 @@ $db=(new Joomla\Database\DatabaseFactory)->getDriver('sqlite',['database'=>':mem
 function check($v,$message){if(!$v)throw new RuntimeException('FAIL: '.$message);echo 'PASS: '.$message.PHP_EOL;}
 function reject(callable $fn,int $code,string $message){try{$fn();}catch(RuntimeException $e){check($e->getCode()===$code,$message);return;}throw new RuntimeException('Not rejected: '.$message);}
 foreach([
+ 'opranesimai_hidden (notice_id INTEGER,user_id INTEGER,PRIMARY KEY(notice_id,user_id))',
+ 'opranesimai_trash (notice_id INTEGER PRIMARY KEY,trashed_at TEXT,trashed_by INTEGER)',
  'users (id INTEGER PRIMARY KEY,name TEXT,block INTEGER)',
  'usergroups (id INTEGER PRIMARY KEY,title TEXT,lft INTEGER)',
  'user_usergroup_map (user_id INTEGER,group_id INTEGER)',

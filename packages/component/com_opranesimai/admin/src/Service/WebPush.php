@@ -62,7 +62,7 @@ final class WebPush
         self::endpoint($endpoint);$db=$this->db;$hash=hash('sha256',$endpoint);
         $old=$db->setQuery('SELECT * FROM #__opranesimai_subscriptions WHERE endpoint_hash='.$db->quote($hash))->loadObject();
         if ($old && (int)$old->user_id===$user) { return; }
-        if ((int)$db->setQuery('SELECT COUNT(*) FROM #__opranesimai_subscriptions WHERE user_id='.$user)->loadResult()>=5) { throw new \RuntimeException('Galima prijungti iki 5 įrenginių. Atsisakykite pranešimų sename įrenginyje.',422); }
+        if ((int)$db->setQuery('SELECT COUNT(*) FROM #__opranesimai_subscriptions WHERE user_id='.$user)->loadResult()>=5) { throw new \RuntimeException('Galima prijungti iki 5 įrenginių. Paspauskite „Atstatyti telefono pranešimus“, kad pašalintumėte senas savo registracijas.',422); }
         $db->transactionStart();
         try {
             if ($old) {
@@ -71,6 +71,16 @@ final class WebPush
             } else {
                 $row=(object)['user_id'=>$user,'endpoint'=>$endpoint,'endpoint_hash'=>$hash,'created_at'=>gmdate('Y-m-d H:i:s')];$db->insertObject('#__opranesimai_subscriptions',$row);
             }
+            $db->transactionCommit();
+        } catch (\Throwable $e) {$db->transactionRollback();throw $e;}
+    }
+    public function resetDevices(int $user): void
+    {
+        if ($user < 1) {throw new \RuntimeException('Prisijunkite.',401);}
+        $db=$this->db;$db->transactionStart();
+        try {
+            $db->setQuery('DELETE FROM #__opranesimai_push_queue WHERE subscription_id IN (SELECT id FROM #__opranesimai_subscriptions WHERE user_id='.$user.')')->execute();
+            $db->setQuery('DELETE FROM #__opranesimai_subscriptions WHERE user_id='.$user)->execute();
             $db->transactionCommit();
         } catch (\Throwable $e) {$db->transactionRollback();throw $e;}
     }
@@ -93,7 +103,7 @@ final class WebPush
         $db->setQuery("UPDATE #__opranesimai_push_queue SET status='failed' WHERE status='sending' AND attempts>=4 AND available_at<".$db->quote(gmdate('Y-m-d H:i:s',time()-300)))->execute();
         $rows=$db->setQuery("SELECT q.*,s.endpoint,s.user_id,r.read_at FROM #__opranesimai_push_queue q JOIN #__opranesimai_subscriptions s ON s.id=q.subscription_id"
             . ' JOIN #__opranesimai_recipients r ON r.notice_id=q.notice_id AND r.user_id=s.user_id JOIN #__users u ON u.id=s.user_id'
-            . " WHERE q.status='pending' AND u.block=0 AND q.available_at<=".$db->quote(gmdate('Y-m-d H:i:s')).' ORDER BY q.id',0,25)->loadObjectList() ?: [];
+            . " WHERE q.status='pending' AND NOT EXISTS (SELECT 1 FROM #__opranesimai_trash t WHERE t.notice_id=q.notice_id) AND u.block=0 AND q.available_at<=".$db->quote(gmdate('Y-m-d H:i:s')).' ORDER BY q.id',0,25)->loadObjectList() ?: [];
         $stats=['sent'=>0,'failed'=>0];$start=microtime(true);
         foreach ($rows as $row) {
             if (microtime(true)-$start>20) {break;}
@@ -102,6 +112,7 @@ final class WebPush
             if ($db->getAffectedRows()!==1) {continue;}
             if ($row->read_at!==null) {$db->setQuery("UPDATE #__opranesimai_push_queue SET status='skipped' WHERE id=".(int)$row->id)->execute();continue;}
             $code=0;
+            if ((int)$db->setQuery('SELECT COUNT(*) FROM #__opranesimai_trash WHERE notice_id='.(int)$row->notice_id)->loadResult()) {continue;}
             try {
                 $auth=self::authorization($row->endpoint,$keys->public_key,$keys->private_key,$subject);
                 if ($transport) {$code=(int)$transport($row->endpoint,$auth);}

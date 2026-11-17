@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade" version="6.0">
+    <name>COM_OSECURITY</name>
+    <author>Oskaras Jankauskas</author>
+    <creationDate>2026-09-01</creationDate>
+    <copyright>(C) Oskaraz.lt</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <authorUrl>https://oskaraz.lt</authorUrl>
+    <version>0.2.3</version>
+    <description>COM_OSECURITY_XML_DESCRIPTION</description>
+    <element>com_osecurity</element>
+    <namespace path="src">Oskaraz\Component\OSecurity</namespace>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8mb4">admin/sql/install.mysql.utf8.sql</file>
+        </sql>
+    </install>
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8mb4">admin/sql/uninstall.mysql.utf8.sql</file>
+        </sql>
+    </uninstall>
+    <update>
+        <schemas>
+            <schemapath type="mysql">sql/updates/mysql</schemapath>
+        </schemas>
+    </update>
+    <administration>
+        <menu img="class:shield">COM_OSECURITY</menu>
+        <files folder="admin">
+            <folder>services</folder>
+            <folder>src</folder>
+            <folder>tmpl</folder>
+            <folder>language</folder>
+            <folder>sql</folder>
+            <filename>access.xml</filename>
+            <filename>config.xml</filename>
+        </files>
+    </administration>
+    <media destination="com_osecurity" folder="media">
+        <folder>css</folder>
+        <folder>js</folder>
+        <folder>images</folder>
+        <filename>joomla.asset.json</filename>
+    </media>
+</extension>

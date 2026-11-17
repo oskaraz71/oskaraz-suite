@@ -97,9 +97,9 @@ Komponentas skirtas:
 
 ---
 
-## Security
+## oSecurity
 
-System Plugin
+Administrator Component
 
 Funkcijos:
 
@@ -107,6 +107,10 @@ Funkcijos:
 - Įsilaužimų stebėsena
 - Kenkėjiško kodo paieška
 - Saugumo rekomendacijos
+- Atsarginių kopijų amžiaus perspėjimai
+- Tik skaitantis kopijų skeneris (`tools/osecurity`)
+
+Išsamus komponento veikimo, saugaus naudojimo ir apribojimų aprašymas: [`docs/OSECURITY-LT.md`](docs/OSECURITY-LT.md).
 
 ---
 

@@ -11,7 +11,9 @@
     [ValidateSet("standalone", "rollback")]
     [string]$Mode = "standalone",
 
-    [switch]$UpdateManifestVersion
+    [switch]$UpdateManifestVersion,
+
+    [switch]$NoOpen
 )
 
 $ErrorActionPreference = "Stop"
@@ -141,6 +143,36 @@ $temp = New-CleanTempDirectory (
 
 try {
     switch ($layout) {
+        "communication-bundle" {
+            foreach ($childId in @("communication", "communication_task")) {
+                $childArgs = @{
+                    ProjectRoot = $ProjectRoot; ProductId = $childId; Version = $Version
+                    Mode = "standalone"; NoOpen = $true
+                }
+                if ($UpdateManifestVersion) { $childArgs.UpdateManifestVersion = $true }
+                & (Join-Path $PSScriptRoot "build-product.ps1") @childArgs
+            }
+            Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $temp $manifestName)
+            Copy-Item -LiteralPath (Join-Path $ProjectRoot "dist/standalone/com_memberreminders-$Version.zip") -Destination (Join-Path $temp "com_memberreminders.zip")
+            Copy-Item -LiteralPath (Join-Path $ProjectRoot "dist/standalone/plg_task_okomunikacija-$Version.zip") -Destination (Join-Path $temp "plg_task_okomunikacija.zip")
+            break
+        }
+
+        "notifications-bundle" {
+            foreach ($childId in @("notifications", "notifications_task")) {
+                $childArgs = @{
+                    ProjectRoot = $ProjectRoot; ProductId = $childId; Version = $Version
+                    Mode = "standalone"; NoOpen = $true
+                }
+                if ($UpdateManifestVersion) { $childArgs.UpdateManifestVersion = $true }
+                & (Join-Path $PSScriptRoot "build-product.ps1") @childArgs
+            }
+            Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $temp $manifestName)
+            Copy-Item -LiteralPath (Join-Path $ProjectRoot "dist/standalone/com_opranesimai-$Version.zip") -Destination (Join-Path $temp "com_opranesimai.zip")
+            Copy-Item -LiteralPath (Join-Path $ProjectRoot "dist/standalone/plg_task_opranesimai-$Version.zip") -Destination (Join-Path $temp "plg_task_opranesimai.zip")
+            break
+        }
+
         "component-root" {
             Copy-CleanDirectoryContent `
                 -SourcePath $source `
@@ -207,6 +239,6 @@ finally {
 
 Show-Success "Sukurtas Joomla paketas: $zipPath"
 
-Start-Process `
-    -FilePath "explorer.exe" `
-    -ArgumentList "/select,`"$zipPath`""
+if (-not $NoOpen) {
+    Start-Process -FilePath "explorer.exe" -ArgumentList "/select,`"$zipPath`""
+}

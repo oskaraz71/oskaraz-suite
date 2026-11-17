@@ -8,14 +8,14 @@ use Joomla\CMS\Uri\Uri;
 
 $extension = ExtensionHelper::getExtensionRecord('com_memberreminders', 'component');
 $manifest = $extension ? json_decode((string) $extension->manifest_cache, true) : [];
-$componentVersion = (string) ($manifest['version'] ?? '1.4.13');
+$componentVersion = (string) ($manifest['version'] ?? '1.4.15');
 $logo = Uri::root() . 'media/com_memberreminders/images/communication.svg';
 $suite = ExtensionHelper::getExtensionRecord('com_oskarazsuite', 'component');
 $activeTab = Joomla\CMS\Factory::getApplication()->input->getCmd('tab',
     Joomla\CMS\Factory::getApplication()->input->getCmd('view', 'send'));
 if ($activeTab === 'reminders') { $activeTab = 'send'; }
 ?>
-<div class="okomunikacija">
+<div id="okomunikacija" class="okomunikacija">
 <header class="ok-suite-header">
     <div class="ok-suite-brand">
         <img class="ok-suite-logo" src="<?= htmlspecialchars($logo, ENT_QUOTES, 'UTF-8'); ?>" alt="oKomunikacija">
@@ -30,6 +30,7 @@ if ($activeTab === 'reminders') { $activeTab = 'send'; }
         <a class="ok-suite-chip" <?= $activeTab === 'history' ? 'aria-current="page"' : ''; ?> href="<?= Route::_('index.php?option=com_memberreminders&tab=history'); ?>"><?= Text::_('COM_MEMBERREMINDERS_HISTORY'); ?></a>
         <a class="ok-suite-chip" <?= $activeTab === 'templates' ? 'aria-current="page"' : ''; ?> href="<?= Route::_('index.php?option=com_memberreminders&tab=templates'); ?>"><?= Text::_('COM_MEMBERREMINDERS_TEMPLATES'); ?></a>
         <a class="ok-suite-chip" <?= $activeTab === 'settings' ? 'aria-current="page"' : ''; ?> href="<?= Route::_('index.php?option=com_memberreminders&tab=settings'); ?>"><?= Text::_('COM_MEMBERREMINDERS_SETTINGS'); ?></a>
+        <a class="ok-suite-chip" <?= $activeTab === 'scheduled' ? 'aria-current="page"' : ''; ?> href="<?= Route::_('index.php?option=com_memberreminders&tab=scheduled'); ?>">Suplanuoti</a>
         <?php if ($suite) : ?><a class="ok-suite-chip" href="<?= Route::_('index.php?option=com_oskarazsuite'); ?>">Oskaraz Suite</a><?php endif; ?>
         <span class="ok-suite-version" title="<?= Text::_('COM_MEMBERREMINDERS_VERSION'); ?>">v<?= htmlspecialchars($componentVersion, ENT_QUOTES, 'UTF-8'); ?></span>
     </nav>

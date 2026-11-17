@@ -1,0 +1,1 @@
+-- Frontend ballot submission feedback; no database changes.

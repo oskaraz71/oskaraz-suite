@@ -1,0 +1,1 @@
+-- Ranking selection highlight and sticky status improvement; no database schema changes.

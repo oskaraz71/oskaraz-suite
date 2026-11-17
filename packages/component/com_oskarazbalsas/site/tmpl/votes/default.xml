@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metadata>
+    <layout title="COM_OSKARAZBALSAS_MENU_MY_VOTES_TITLE" option="COM_OSKARAZBALSAS_MENU_MY_VOTES_OPTION">
+        <message><![CDATA[COM_OSKARAZBALSAS_MENU_MY_VOTES_DESC]]></message>
+    </layout>
+    <fields name="params">
+        <fieldset name="basic" />
+    </fields>
+</metadata>

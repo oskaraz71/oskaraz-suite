@@ -31,13 +31,15 @@ final class VotesModel extends ListModel
         $query = $db->getQuery(true)
             ->select([
                 'v.*',
-                'COUNT(DISTINCT o.id) AS option_count',
-                'COUNT(DISTINCT b.user_id) AS voter_count',
+                '(SELECT COUNT(*) FROM ' . $db->quoteName('#__oskarazbalsas_question_options', 'qo')
+                    . ' INNER JOIN ' . $db->quoteName('#__oskarazbalsas_questions', 'q')
+                    . ' ON ' . $db->quoteName('q.id') . ' = ' . $db->quoteName('qo.question_id')
+                    . ' WHERE ' . $db->quoteName('q.vote_id') . ' = ' . $db->quoteName('v.id') . ') AS option_count',
+                '(SELECT COUNT(*) FROM ' . $db->quoteName('#__oskarazbalsas_voters', 'vr')
+                    . ' WHERE ' . $db->quoteName('vr.vote_id') . ' = ' . $db->quoteName('v.id')
+                    . ' AND ' . $db->quoteName('vr.voted_at') . ' IS NOT NULL) AS voter_count',
             ])
-            ->from($db->quoteName('#__oskarazbalsas_votes', 'v'))
-            ->leftJoin($db->quoteName('#__oskarazbalsas_options', 'o') . ' ON o.vote_id = v.id')
-            ->leftJoin($db->quoteName('#__oskarazbalsas_ballots', 'b') . ' ON b.vote_id = v.id')
-            ->group('v.id');
+            ->from($db->quoteName('#__oskarazbalsas_votes', 'v'));
 
         $search = trim((string) $this->getState('filter.search'));
         if ($search !== '') {

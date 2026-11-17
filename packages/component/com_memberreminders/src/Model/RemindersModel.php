@@ -442,6 +442,83 @@ class RemindersModel extends BaseDatabaseModel
         ];
     }
 
+    private function queue(): \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue
+    {
+        $db = $this->getDatabase();
+        $db->setQuery(file_get_contents(dirname(__DIR__, 2) . '/sql/queue.mysql.utf8.sql'))->execute();
+        return new \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue($db);
+    }
+
+    public function schedulerReady(): bool
+    {
+        if (!\Joomla\CMS\Plugin\PluginHelper::isEnabled('task', 'okomunikacija')) { return false; }
+        try {
+            $db = $this->getDatabase();
+            return (int)$db->setQuery("SELECT COUNT(*) FROM #__scheduler_tasks WHERE type='okomunikacija.send' AND state=1")->loadResult() > 0;
+        } catch (\Throwable $e) { return false; }
+    }
+
+    public function scheduleReminders(array $input): int
+    {
+        if (!$this->canUseComponent()) { throw new \RuntimeException('Neturite teisės siųsti laiškų.', 403); }
+        if (!$this->schedulerReady()) {
+            throw new \InvalidArgumentException('Pirmiausia įjunkite oKomunikacijos užduoties įskiepį ir sukurkite aktyvią užduotį Joomla užduočių planuoklyje.');
+        }
+        $due = \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue::parseTime(
+            (string)($input['schedule_at'] ?? ''), (string)Factory::getConfig()->get('offset', 'UTC')
+        );
+        $recipients = $this->getPreview($input);
+        $tpl = $this->getSelectedTemplate($input);
+        $subject = trim((string)($input['subject'] ?? $tpl['subject']));
+        $body = (string)($input['body'] ?? $tpl['body']);
+        if ($subject === '' || trim($body) === '') { throw new \InvalidArgumentException('Įrašykite laiško temą ir turinį.'); }
+        $vars = $this->getEventVars($input); $messages = [];
+        foreach ($recipients as $member) {
+            if (!MailHelper::isEmailAddress($member->email)) { throw new \InvalidArgumentException('Gavėjų sąraše yra neteisingas el. pašto adresas.'); }
+            $messages[] = [
+                'user_id' => (int)$member->id, 'name' => $member->name, 'username' => $member->username,
+                'email' => $member->email, 'template_key' => $tpl['alias'],
+                'subject' => $this->renderTemplate($subject, $member, $vars),
+                'body' => $this->normaliseEmailAssetUrls($this->renderTemplate($body, $member, $vars)),
+            ];
+        }
+        return $this->queue()->enqueue($messages, $due, (string)($input['schedule_key'] ?? ''), (int)Factory::getUser()->id);
+    }
+
+    public function getScheduled(): array
+    {
+        if (!$this->canUseComponent()) { throw new \RuntimeException('Neturite prieigos.', 403); }
+        return $this->queue()->overview((int)Factory::getUser()->id, $this->isSuperUser());
+    }
+
+    public function cancelScheduled(string $key): void
+    {
+        if (!$this->canUseComponent()) { throw new \RuntimeException('Neturite prieigos.', 403); }
+        $this->queue()->cancel($key, (int)Factory::getUser()->id, $this->isSuperUser());
+    }
+
+    public function processScheduled(): array
+    {
+        $config = Factory::getConfig();
+        return $this->queue()->run(
+            static function (object $row) use ($config): bool {
+                $mail = Factory::getMailer();
+                $mail->CharSet = 'UTF-8';
+                $mail->Timeout = 15;
+                $mail->setSender([(string)$config->get('mailfrom'), (string)$config->get('fromname')]);
+                $mail->addRecipient($row->email);
+                $mail->setSubject($row->subject);
+                $mail->setBody($row->body);
+                $mail->isHtml($row->body !== strip_tags($row->body));
+                return $mail->Send() === true;
+            },
+            function (object $row, string $status, string $message): void {
+                $member = (object)['id' => $row->user_id, 'name' => $row->name, 'username' => $row->username, 'email' => $row->email];
+                $this->logSend($member, $status, $message, $row->template_key, $row->subject, $row->body, (int)$row->created_by);
+            }
+        );
+    }
+
     public function getPreview(array $input): array
     {
         $settings = $this->getSettings();
@@ -452,7 +529,7 @@ class RemindersModel extends BaseDatabaseModel
         $limit = $this->normalizeLimit($input['limit'] ?? $settings['default_limit']);
         $onlyNotSent = isset($input['only_not_sent'])
             && (string) $input['only_not_sent'] === '1';
-        $groupId = (int) ($input['group_id'] ?? 0);
+        $groupIds = array_values(array_unique(array_filter(array_map('intval', (array)($input['group_ids'] ?? [$input['group_id'] ?? 0])), static fn($id) => $id > 0)));
         $template = $this->getSelectedTemplate($input);
         $templateKey = (string) ($template['alias'] ?? $this->defaultTemplateKey);
 
@@ -463,7 +540,7 @@ class RemindersModel extends BaseDatabaseModel
             $days,
             $limit,
             $onlyNotSent,
-            $groupId,
+            $groupIds,
             $templateKey
         );
         return $this->mergeAdditionalRecipients($recipients, $manualEmails, $onlyNotSent, $templateKey);
@@ -589,11 +666,11 @@ public function sendTestEmail(array $input, string $testEmail): bool
         return $report;
     }
 
-    private function getRecipients(string $filter, string $username, int $days, int $limit, bool $onlyNotSent, int $groupId, string $templateKey): array
+    private function getRecipients(string $filter, string $username, int $days, int $limit, bool $onlyNotSent, array $groupIds, string $templateKey): array
     {
         $db = $this->getDatabase();
         $q = $db->getQuery(true)->select(['u.id','u.name','u.username','u.email','u.password','u.registerDate','u.lastvisitDate'])->from($db->quoteName('#__users','u'))->where('u.block=0')->where('u.email <> ' . $db->quote(''))->where('u.id NOT IN (SELECT user_id FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE group_id IN (7,8))');
-        if ($groupId > 0) { $q->join('INNER', $db->quoteName('#__user_usergroup_map','mg') . ' ON mg.user_id=u.id AND mg.group_id=' . (int)$groupId); }
+        if ($groupIds) { $q->where('u.id IN (SELECT user_id FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE group_id IN (' . implode(',', $groupIds) . '))'); }
         if ($onlyNotSent) {
             $sub=$db->getQuery(true)->select('l.user_id')->from($db->quoteName('#__memberreminders_log','l'))->where('l.template_key=' . $db->quote($templateKey))->where('l.status=' . $db->quote('sent'));
             $q->where('u.id NOT IN (' . $sub . ')');
@@ -651,6 +728,13 @@ public function sendTestEmail(array $input, string $testEmail): bool
         }
         $q->order('u.name ASC'); $db->setQuery($q); $rows=$db->loadObjectList() ?: [];
         if ($filter === 'default_password') { $pwd = $this->getSettings()['default_password']; $rows = array_values(array_filter($rows, fn($r)=>UserHelper::verifyPassword($pwd,$r->password,(int)$r->id))); }
+        // Deduplicate before limiting: overlapping groups and shared account emails count once.
+        $unique = [];
+        foreach ($rows as $row) {
+            $key = strtolower(trim($row->email));
+            if (!isset($unique[$key])) { $unique[$key] = $row; }
+        }
+        $rows = array_values($unique);
         if ($limit>0) $rows=array_slice($rows,0,$limit);
         return $rows;
     }
@@ -757,10 +841,10 @@ public function sendTestEmail(array $input, string $testEmail): bool
         return $body !== strip_tags($body);
     }
 
-    private function logSend(object $member, string $status, string $message, string $templateKey, string $subject, string $body): void
+    private function logSend(object $member, string $status, string $message, string $templateKey, string $subject, string $body, ?int $createdBy = null): void
     {
         $db=$this->getDatabase(); $cols=['user_id','username','email','template_key','subject','body','sent_at','status','message','created_by'];
-        $vals=[(int)$member->id,$db->quote($member->username),$db->quote($member->email),$db->quote($templateKey),$db->quote($subject),$db->quote($body),$db->quote(Factory::getDate()->toSql()),$db->quote($status),$db->quote($message),(int)Factory::getUser()->id];
+        $vals=[(int)$member->id,$db->quote($member->username),$db->quote($member->email),$db->quote($templateKey),$db->quote($subject),$db->quote($body),$db->quote(Factory::getDate()->toSql()),$db->quote($status),$db->quote($message),($createdBy ?? (int)Factory::getUser()->id)];
         $db->setQuery($db->getQuery(true)->insert($db->quoteName('#__memberreminders_log'))->columns($db->quoteName($cols))->values(implode(',',$vals)))->execute();
     }
 

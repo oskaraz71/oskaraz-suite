@@ -1,0 +1,3 @@
+-- oBalsas 0.6.7 compatibility update.
+-- Lifecycle columns are added safely and repeatably by script.php postflight.
+-- Kept intentionally without ADD COLUMN IF NOT EXISTS for MySQL compatibility.

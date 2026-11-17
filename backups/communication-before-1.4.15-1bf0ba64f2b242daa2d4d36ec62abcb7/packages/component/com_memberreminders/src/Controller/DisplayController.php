@@ -1,0 +1,135 @@
+<?php
+namespace Oskaras\Component\Memberreminders\Administrator\Controller;
+
+defined('_JEXEC') or die;
+
+use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Session\Session;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Uri\Uri;
+
+$document = Factory::getDocument();
+
+$document->addStyleSheet(
+    Uri::root() .
+    'media/com_memberreminders/css/admin.css?v=' . rawurlencode((string) (json_decode((string) (\Joomla\CMS\Extension\ExtensionHelper::getExtensionRecord('com_memberreminders', 'component')->manifest_cache ?? '{}'), true)['version'] ?? '1.4.14'))
+);
+
+class DisplayController extends BaseController
+{
+    protected $default_view = 'reminders';
+
+    public function preview(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $this->input->set('view', 'reminders');
+        $this->input->set('tab', 'send');
+        parent::display();
+    }
+    public function send(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model = $this->getModel('Reminders', 'Administrator');
+        $data = $this->input->post->getArray();
+        // Preserve the email document: generic string filtering strips HTML.
+        $data['body'] = $this->input->post->getRaw('body', '');
+        $data['subject'] = $this->input->post->getString('subject', '');
+        $data['additional_emails'] = $this->input->post->getString('additional_emails', '');
+        if (trim($data['subject']) === '' || trim($data['body']) === '') {
+            $this->app->enqueueMessage('Neišsiųsta: įrašykite laiško temą ir turinį.', 'error');
+            $this->input->set('view', 'reminders');
+            $this->input->set('tab', 'send');
+            parent::display();
+            return;
+        }
+        try {
+            $report = $model->sendReminders($data);
+        } catch (\InvalidArgumentException $e) {
+            // The view displays validation and preserves the submitted form.
+            $this->input->set('view', 'reminders');
+            $this->input->set('tab', 'send');
+            parent::display();
+            return;
+        }
+        $this->app->setUserState('com_memberreminders.report', $report);
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders', false));
+    }
+
+    public function saveTemplate(): void
+{
+    Session::checkToken('post') or die('Invalid Token');
+
+    $data = $this->input->post->getArray();
+
+    /*
+     * Redaktoriaus HTML būtina paimti RAW režimu,
+     * kad Joomla įvesties filtras nepašalintų <p>, <br>, nuorodų ir kt.
+     */
+    $data['template_body'] = $this->input->post->getRaw(
+        'template_body',
+        ''
+    );
+
+    $model = $this->getModel('Reminders', 'Administrator');
+    $model->saveTemplate($data);
+
+    $this->app->enqueueMessage('Šablonas išsaugotas.');
+
+    $this->setRedirect(
+        Route::_(
+            'index.php?option=com_memberreminders&tab=templates',
+            false
+        )
+    );
+}
+
+    public function saveSettings(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model = $this->getModel('Reminders', 'Administrator');
+        $model->saveSettings($this->input->post->getArray());
+        $this->app->enqueueMessage('Nustatymai išsaugoti.');
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=settings', false));
+    }
+
+    public function copyTemplate(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model = $this->getModel('Reminders', 'Administrator');
+        $model->copyTemplate($this->input->post->getInt('template_id'));
+        $this->app->enqueueMessage('Šablonas nukopijuotas.');
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=templates', false));
+    }
+
+    public function archiveTemplate(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model = $this->getModel('Reminders', 'Administrator');
+        $model->archiveTemplate($this->input->post->getInt('template_id'));
+        $this->app->enqueueMessage('Šablonas archyvuotas.');
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=templates', false));
+    }
+public function sendTest(): void
+{
+    Session::checkToken('post') or die('Invalid Token');
+
+    $model = $this->getModel('Reminders', 'Administrator');
+
+    try {
+        $email = trim((string) $this->input->post->getString('test_email', ''));
+        $result = $model->sendTestEmail($this->input->post->getArray(), $email);
+
+        if ($result === true) {
+            $this->app->enqueueMessage('Testinis laiškas išsiųstas.');
+        } else {
+            $this->app->enqueueMessage('Testinio laiško išsiųsti nepavyko.', 'error');
+        }
+    } catch (\Throwable $e) {
+        $this->app->enqueueMessage('Klaida siunčiant testą: ' . $e->getMessage(), 'error');
+    }
+
+    $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=send', false));
+}
+    }
+

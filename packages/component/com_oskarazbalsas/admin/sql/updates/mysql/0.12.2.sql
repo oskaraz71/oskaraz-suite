@@ -1,0 +1,1 @@
+-- Administrator voter-list wording correction; no database changes required.

@@ -1,0 +1,3 @@
+-- Temporary voter cards. The installer script adds these columns idempotently
+-- because Joomla installations may have reached the previous schema by
+-- different update paths.

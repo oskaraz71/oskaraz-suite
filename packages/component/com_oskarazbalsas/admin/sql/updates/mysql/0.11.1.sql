@@ -1,0 +1,1 @@
+-- Version 0.11.1: ranking boundary and dynamic seats explanation.

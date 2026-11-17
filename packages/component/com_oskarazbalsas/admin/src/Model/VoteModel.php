@@ -4,10 +4,12 @@ namespace Oskaraz\Component\OskarazBalsas\Administrator\Model;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\CMS\Table\Table;
 use Joomla\Database\ParameterType;
+use Oskaraz\Component\OskarazBalsas\Administrator\Service\VoteStateService;
 
 final class VoteModel extends AdminModel
 {
@@ -47,6 +49,63 @@ final class VoteModel extends AdminModel
 
     public function save($data): bool
     {
+        $recordId = (int) ($data['id'] ?? 0);
+        if ($recordId > 0) {
+            $currentState = (string) $this->getDatabase()->setQuery(
+                $this->getDatabase()->getQuery(true)
+                    ->select($this->getDatabase()->quoteName('state'))
+                    ->from($this->getDatabase()->quoteName('#__oskarazbalsas_votes'))
+                    ->where($this->getDatabase()->quoteName('id') . ' = ' . $recordId)
+            )->loadResult();
+            if ($currentState !== '') {
+                $data['state'] = $currentState;
+            }
+        } else {
+            $data['state'] = 'draft';
+        }
+
+        $data['quorum_required'] = !empty($data['quorum_required']) ? 1 : 0;
+        $data['quorum_count'] = max(0, (int) ($data['quorum_count'] ?? 0));
+        $data['organization_id'] = max(0, (int) ($data['organization_id'] ?? 0));
+        $data['email_template_id'] = max(0, (int) ($data['email_template_id'] ?? 0));
+
+        if ($data['organization_id'] > 0) {
+            $organization = $this->getDatabase()->setQuery(
+                $this->getDatabase()->getQuery(true)
+                    ->select(['name', 'code', 'address', 'logo'])
+                    ->from($this->getDatabase()->quoteName('#__oskarazbalsas_organizations'))
+                    ->where($this->getDatabase()->quoteName('id') . ' = ' . (int) $data['organization_id'])
+                    ->where($this->getDatabase()->quoteName('state') . ' = 1')
+            )->loadObject();
+            if ($organization) {
+                $data['organization_name'] = (string) $organization->name;
+                $data['organization_code'] = (string) $organization->code;
+                $data['organization_address'] = (string) $organization->address;
+                $data['organization_logo'] = (string) $organization->logo;
+            }
+        }
+
+        foreach ([
+            'organization_name',
+            'organization_code',
+            'organization_address',
+            'organization_logo',
+            'chairman',
+            'secretary',
+            'meeting_place',
+            'email_subject',
+        ] as $textField) {
+            $data[$textField] = trim((string) ($data[$textField] ?? ''));
+        }
+
+        $data['email_body'] = $this->normalizeEmailHtml((string) ($data['email_body'] ?? ''));
+
+        foreach (['starts_at', 'ends_at'] as $dateField) {
+            if (!isset($data[$dateField]) || trim((string) $data[$dateField]) === ''
+                || in_array((string) $data[$dateField], ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                $data[$dateField] = null;
+            }
+        }
         $votersText = (string) ($data['voters_text'] ?? '');
         $questionsJson = (string) ($data['questions_json'] ?? '');
         $questions = [];
@@ -69,7 +128,7 @@ final class VoteModel extends AdminModel
         }
 
         $userGroups = array_values(array_filter(array_map('intval', (array) ($data['user_groups'] ?? []))));
-        unset($data['voters_text'], $data['voters_csv'], $data['user_groups'], $data['questions_json']);
+        unset($data['voters_text'], $data['voters_csv'], $data['user_groups'], $data['questions_json'], $data['temporary_voter_count']);
 
         try {
             $this->validateQuestions($questions);
@@ -87,6 +146,17 @@ final class VoteModel extends AdminModel
         $db->transactionStart();
 
         try {
+            if ($data['email_template_id'] > 0) {
+                $template = (object) [
+                    'id' => $data['email_template_id'],
+                    'subject' => $data['email_subject'],
+                    'body' => $data['email_body'],
+                    'modified' => Factory::getDate()->toSql(),
+                    'modified_by' => (int) Factory::getApplication()->getIdentity()->id,
+                ];
+                $db->updateObject('#__oskarazbalsas_email_templates', $template, 'id');
+            }
+
             $this->saveQuestions($voteId, $questions);
             $emails = $this->parseEmails($votersText);
             $csvEmails = $this->readCsvEmails();
@@ -104,6 +174,7 @@ final class VoteModel extends AdminModel
             }
 
             $db->transactionCommit();
+            VoteStateService::create()->refreshReadiness($voteId);
             $this->enqueueImportResult($stats);
         } catch (\Throwable $e) {
             $db->transactionRollback();
@@ -112,6 +183,23 @@ final class VoteModel extends AdminModel
         }
 
         return true;
+    }
+
+    private function normalizeEmailHtml(string $body): string
+    {
+        $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+
+        if ($body === '' || preg_match('/<(?:p|div|br|table|ul|ol|h[1-6])\b/i', $body)) {
+            return $body;
+        }
+
+        $blocks = preg_split('/\n\s*\n/u', $body) ?: [$body];
+        $paragraphs = array_map(
+            static fn(string $block): string => '<p>' . str_replace("\n", '<br>', trim($block)) . '</p>',
+            array_filter($blocks, static fn(string $block): bool => trim($block) !== '')
+        );
+
+        return implode("\n", $paragraphs);
     }
 
     private function validateQuestions(array $questions): void
@@ -133,15 +221,33 @@ final class VoteModel extends AdminModel
                 throw new \RuntimeException(Text::sprintf('COM_OSKARAZBALSAS_QUESTION_OPTIONS_REQUIRED', $number));
             }
 
-            $type = (($questionData['question_type'] ?? 'single') === 'multiple') ? 'multiple' : 'single';
+            $type = in_array(($questionData['question_type'] ?? 'single'), ['single', 'multiple', 'candidate_election', 'candidate_ranking'], true)
+                ? (string) $questionData['question_type']
+                : 'single';
+            $seats = max(0, (int) ($questionData['seats_count'] ?? 1));
             $min = max(0, (int) ($questionData['min_choices'] ?? 0));
             $max = max(1, (int) ($questionData['max_choices'] ?? 1));
 
-            if ($type === 'multiple' && $min > $max) {
+            if ($type === 'candidate_ranking') {
+                $seats = max(1, $seats);
+                $max = $seats;
+                $min = $seats;
+            } elseif ($type === 'candidate_election') {
+                if ($seats > 0) {
+                    $max = $seats;
+                }
+                foreach ($options as $option) {
+                    if ((int) ($option['candidate_id'] ?? 0) < 1) {
+                        throw new \RuntimeException(Text::sprintf('COM_OSKARAZBALSAS_ELECTION_CANDIDATES_REQUIRED', $number));
+                    }
+                }
+            }
+
+            if ($type !== 'single' && $min > $max) {
                 throw new \RuntimeException(Text::sprintf('COM_OSKARAZBALSAS_QUESTION_LIMITS_INVALID', $number));
             }
 
-            if ($type === 'multiple' && $max > count($options)) {
+            if ($type !== 'single' && $max > count($options)) {
                 throw new \RuntimeException(Text::sprintf('COM_OSKARAZBALSAS_QUESTION_MAX_EXCEEDS_OPTIONS', $number));
             }
         }
@@ -178,12 +284,25 @@ final class VoteModel extends AdminModel
                 continue;
             }
 
-            $type = (($questionData['question_type'] ?? 'single') === 'multiple') ? 'multiple' : 'single';
+            $type = in_array(($questionData['question_type'] ?? 'single'), ['single', 'multiple', 'candidate_election', 'candidate_ranking'], true)
+                ? (string) $questionData['question_type']
+                : 'single';
+            $seats = max(0, (int) ($questionData['seats_count'] ?? 1));
             $min = max(0, (int) ($questionData['min_choices'] ?? ($type === 'single' ? 1 : 0)));
             $max = max(1, (int) ($questionData['max_choices'] ?? 1));
             if ($type === 'single') {
                 $min = min($min, 1);
                 $max = 1;
+                $seats = 1;
+            } elseif ($type === 'candidate_ranking') {
+                $seats = max(1, $seats);
+                $max = $seats;
+                $min = $seats;
+            } elseif ($type === 'candidate_election') {
+                if ($seats > 0) {
+                    $max = $seats;
+                }
+                $min = min($min, $max);
             } elseif ($min > $max) {
                 $min = $max;
             }
@@ -192,8 +311,12 @@ final class VoteModel extends AdminModel
                 'id'            => $existing ? $questionId : 0,
                 'vote_id'       => $voteId,
                 'title'         => $title,
-                'description'   => (string) ($questionData['description'] ?? ''),
+                'description'   => InputFilter::getInstance([], [], 1, 1)->clean(
+                    (string) ($questionData['description'] ?? ''),
+                    'html'
+                ),
                 'question_type' => $type,
+                'seats_count'   => $seats,
                 'min_choices'   => $min,
                 'max_choices'   => $max,
                 'required'      => !empty($questionData['required']) ? 1 : 0,
@@ -219,12 +342,19 @@ final class VoteModel extends AdminModel
             )->execute();
 
             $optionOrdering = 0;
+            $usedCandidateIds = [];
             foreach ((array) ($questionData['options'] ?? []) as $optionData) {
                 $candidateId = (int) ($optionData['candidate_id'] ?? 0);
                 $optionTitle = trim((string) ($optionData['title'] ?? ''));
                 $candidate = null;
 
                 if ($candidateId > 0) {
+                    // A candidate may only appear once in the same question,
+                    // including payloads submitted without the JavaScript UI.
+                    if (isset($usedCandidateIds[$candidateId])) {
+                        continue;
+                    }
+                    $usedCandidateIds[$candidateId] = true;
                     $candidate = $db->setQuery(
                         $db->getQuery(true)
                             ->select('*')
@@ -313,6 +443,36 @@ final class VoteModel extends AdminModel
         return $questions;
     }
 
+    public function getOrganizations(): array
+    {
+        $db = $this->getDatabase();
+        return $db->setQuery(
+            $db->getQuery(true)
+                ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('code'), $db->quoteName('address'), $db->quoteName('logo')])
+                ->from($db->quoteName('#__oskarazbalsas_organizations'))
+                ->where($db->quoteName('state') . ' = 1')
+                ->order($db->quoteName('name') . ' ASC')
+        )->loadObjectList() ?: [];
+    }
+
+    public function getEmailTemplates(): array
+    {
+        $db = $this->getDatabase();
+
+        return $db->setQuery(
+            $db->getQuery(true)
+                ->select([
+                    $db->quoteName('id'),
+                    $db->quoteName('name'),
+                    $db->quoteName('subject'),
+                    $db->quoteName('body'),
+                ])
+                ->from($db->quoteName('#__oskarazbalsas_email_templates'))
+                ->where($db->quoteName('state') . ' = 1')
+                ->order($db->quoteName('name') . ' ASC')
+        )->loadObjectList() ?: [];
+    }
+
     public function getCandidates(): array
     {
         $db = $this->getDatabase();
@@ -392,7 +552,7 @@ final class VoteModel extends AdminModel
         if (!$voteId) return [];
         $db = $this->getDatabase();
         $query = $db->getQuery(true)
-            ->select(['v.id','v.user_id','v.name_snapshot','v.email_snapshot','v.source_type','v.source_reference','v.status','v.voted_at'])
+            ->select(['v.id','v.user_id','v.name_snapshot','v.email_snapshot','v.source_type','v.source_reference','v.temporary_login','v.expires_at','v.status','v.voted_at'])
             ->from($db->quoteName('#__oskarazbalsas_voters','v'))
             ->where($db->quoteName('v.vote_id') . ' = :voteId')
             ->bind(':voteId', $voteId, ParameterType::INTEGER)
@@ -433,13 +593,43 @@ final class VoteModel extends AdminModel
     {
         $db = $this->getDatabase();
         $stats = ['added' => 0, 'existing' => 0, 'missing' => []];
-        foreach ($emails as $email) {
-            $query = $db->getQuery(true)
+        $emails = array_values(array_unique(array_filter(array_map(
+            static fn ($email): string => strtolower(trim((string) $email)),
+            $emails
+        ))));
+        if (!$emails) {
+            return $stats;
+        }
+
+        $quotedEmails = implode(',', array_map([$db, 'quote'], $emails));
+        $users = $db->setQuery(
+            $db->getQuery(true)
                 ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('email')])
                 ->from($db->quoteName('#__users'))
-                ->where('LOWER(' . $db->quoteName('email') . ') = :email')
-                ->bind(':email', $email);
-            $user = $db->setQuery($query)->loadObject();
+                ->where('LOWER(' . $db->quoteName('email') . ') IN (' . $quotedEmails . ')')
+        )->loadObjectList() ?: [];
+        $usersByEmail = [];
+        foreach ($users as $user) {
+            $usersByEmail[strtolower((string) $user->email)] = $user;
+        }
+
+        $existingEmails = array_fill_keys(array_map(
+            'strtolower',
+            $db->setQuery(
+                $db->getQuery(true)
+                    ->select($db->quoteName('email_snapshot'))
+                    ->from($db->quoteName('#__oskarazbalsas_voters'))
+                    ->where($db->quoteName('vote_id') . ' = ' . $voteId)
+                    ->where('LOWER(' . $db->quoteName('email_snapshot') . ') IN (' . $quotedEmails . ')')
+            )->loadColumn() ?: []
+        ), true);
+
+        foreach ($emails as $email) {
+            if (isset($existingEmails[$email])) {
+                $stats['existing']++;
+                continue;
+            }
+            $user = $usersByEmail[$email] ?? null;
 
             if ($user) {
                 $this->insertVoter(
@@ -447,7 +637,8 @@ final class VoteModel extends AdminModel
                     $user,
                     $source,
                     $source === 'csv' ? 'CSV importas' : 'El. paštas',
-                    $stats
+                    $stats,
+                    true
                 );
                 continue;
             }
@@ -466,7 +657,8 @@ final class VoteModel extends AdminModel
                 $externalVoter,
                 $source === 'csv' ? 'csv' : 'email',
                 $source === 'csv' ? 'CSV importas' : 'El. paštas',
-                $stats
+                $stats,
+                true
             );
         }
         return $stats;
@@ -491,23 +683,25 @@ final class VoteModel extends AdminModel
         return $stats;
     }
 
-    private function insertVoter(int $voteId, object $user, string $sourceType, string $sourceReference, array &$stats): void
+    private function insertVoter(int $voteId, object $user, string $sourceType, string $sourceReference, array &$stats, bool $skipDuplicateCheck = false): void
     {
         $db = $this->getDatabase();
         $email = strtolower(trim((string) ($user->email ?? '')));
         $userId = isset($user->id) && (int) $user->id > 0 ? (int) $user->id : null;
 
-        $query = $db->getQuery(true)
-            ->select('COUNT(*)')
-            ->from($db->quoteName('#__oskarazbalsas_voters'))
-            ->where($db->quoteName('vote_id') . ' = :voteId')
-            ->where('LOWER(' . $db->quoteName('email_snapshot') . ') = :email')
-            ->bind(':voteId', $voteId, ParameterType::INTEGER)
-            ->bind(':email', $email);
+        if (!$skipDuplicateCheck) {
+            $query = $db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__oskarazbalsas_voters'))
+                ->where($db->quoteName('vote_id') . ' = :voteId')
+                ->where('LOWER(' . $db->quoteName('email_snapshot') . ') = :email')
+                ->bind(':voteId', $voteId, ParameterType::INTEGER)
+                ->bind(':email', $email);
 
-        if ((int) $db->setQuery($query)->loadResult() > 0) {
-            $stats['existing']++;
-            return;
+            if ((int) $db->setQuery($query)->loadResult() > 0) {
+                $stats['existing']++;
+                return;
+            }
         }
 
         $voter = (object) [
@@ -533,4 +727,177 @@ final class VoteModel extends AdminModel
         if (!empty($stats['missing'])) $message .= ' ' . Text::_('COM_OSKARAZBALSAS_VOTERS_NOT_FOUND') . ': ' . implode(', ', $stats['missing']);
         Factory::getApplication()->enqueueMessage($message, empty($stats['missing']) ? 'success' : 'warning');
     }
+    public function getStatistics(): object
+    {
+        $voteId = (int) $this->getState($this->getName() . '.id');
+        $stats = (object) [
+            'eligible' => 0,
+            'voted' => 0,
+            'not_voted' => 0,
+            'participation' => 0.0,
+            'quorum_required' => false,
+            'quorum_count' => 0,
+            'quorum_reached' => true,
+            'questions' => [],
+        ];
+
+        if ($voteId < 1) {
+            return $stats;
+        }
+
+        $db = $this->getDatabase();
+        $vote = $db->setQuery(
+            $db->getQuery(true)
+                ->select([$db->quoteName('quorum_required'), $db->quoteName('quorum_count')])
+                ->from($db->quoteName('#__oskarazbalsas_votes'))
+                ->where($db->quoteName('id') . ' = ' . $voteId)
+        )->loadObject();
+
+        $stats->quorum_required = (bool) ($vote->quorum_required ?? 0);
+        $stats->quorum_count = (int) ($vote->quorum_count ?? 0);
+        $stats->eligible = (int) $db->setQuery(
+            $db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__oskarazbalsas_voters'))
+                ->where($db->quoteName('vote_id') . ' = ' . $voteId)
+                ->where($db->quoteName('status') . ' = ' . $db->quote('eligible'))
+        )->loadResult();
+        $stats->voted = (int) $db->setQuery(
+            $db->getQuery(true)
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__oskarazbalsas_voters'))
+                ->where($db->quoteName('vote_id') . ' = ' . $voteId)
+                ->where($db->quoteName('voted_at') . ' IS NOT NULL')
+        )->loadResult();
+        $stats->not_voted = max(0, $stats->eligible - $stats->voted);
+        $stats->participation = $stats->eligible > 0
+            ? round(($stats->voted / $stats->eligible) * 100, 2)
+            : 0.0;
+        $stats->quorum_reached = !$stats->quorum_required || $stats->voted >= $stats->quorum_count;
+        $stats->questions = $this->getQuestions();
+
+        $resultsByQuestion = [];
+        if ($stats->questions) {
+            $questionIds = array_map(static fn (object $question): int => (int) $question->id, $stats->questions);
+            $query = $db->getQuery(true)
+                ->select([
+                    $db->quoteName('o.id'), $db->quoteName('o.question_id'),
+                    $db->quoteName('o.title'), $db->quoteName('o.ordering'),
+                    'CASE WHEN ' . $db->quoteName('q.question_type') . ' = ' . $db->quote('candidate_ranking')
+                        . ' THEN COALESCE(SUM(' . $db->quoteName('a.points') . '), 0)'
+                        . ' ELSE COUNT(' . $db->quoteName('a.id') . ') END AS ' . $db->quoteName('votes'),
+                    'COUNT(' . $db->quoteName('a.id') . ') AS ' . $db->quoteName('selections'),
+                    'SUM(CASE WHEN ' . $db->quoteName('a.rank_position') . ' = 1 THEN 1 ELSE 0 END) AS ' . $db->quoteName('first_places'),
+                ])
+                ->from($db->quoteName('#__oskarazbalsas_question_options', 'o'))
+                ->join('INNER', $db->quoteName('#__oskarazbalsas_questions', 'q')
+                    . ' ON ' . $db->quoteName('q.id') . ' = ' . $db->quoteName('o.question_id'))
+                ->leftJoin($db->quoteName('#__oskarazbalsas_ballot_answers', 'a')
+                    . ' ON ' . $db->quoteName('a.option_id') . ' = ' . $db->quoteName('o.id')
+                    . ' AND ' . $db->quoteName('a.vote_id') . ' = ' . $voteId)
+                ->where($db->quoteName('o.question_id') . ' IN (' . implode(',', $questionIds) . ')')
+                ->where($db->quoteName('o.state') . ' = 1')
+                ->group([
+                    $db->quoteName('o.id'), $db->quoteName('o.question_id'),
+                    $db->quoteName('o.title'), $db->quoteName('o.ordering'),
+                    $db->quoteName('q.question_type'),
+                ])
+                ->order([
+                    $db->quoteName('o.question_id') . ' ASC', $db->quoteName('votes') . ' DESC',
+                    $db->quoteName('first_places') . ' DESC', $db->quoteName('o.ordering') . ' ASC',
+                ]);
+            foreach ($db->setQuery($query)->loadObjectList() ?: [] as $result) {
+                $resultsByQuestion[(int) $result->question_id][] = $result;
+            }
+        }
+
+        foreach ($stats->questions as $question) {
+            $question->results = $resultsByQuestion[(int) $question->id] ?? [];
+            $question->total_votes = array_sum(array_map(static fn($row): int => (int) $row->votes, $question->results));
+
+            foreach ($question->results as $row) {
+                $row->percent = $question->total_votes > 0
+                    ? round(((int) $row->votes / $question->total_votes) * 100, 2)
+                    : 0.0;
+            }
+
+            $this->decorateElectionResults($question);
+        }
+
+        return $stats;
+    }
+
+    private function decorateElectionResults(object $question): void
+    {
+        if (!in_array((string) ($question->question_type ?? ''), ['candidate_election', 'candidate_ranking'], true) || !$question->results) {
+            return;
+        }
+
+        $seats = max(0, (int) ($question->seats_count ?? 0));
+        if ((string) $question->question_type === 'candidate_ranking') {
+            $previousKey = null;
+            $rank = 0;
+            foreach ($question->results as $index => $row) {
+                $key = (int) $row->votes . ':' . (int) ($row->first_places ?? 0);
+                if ($key !== $previousKey) $rank = $index + 1;
+                $row->rank = $rank;
+                $row->winner = $seats > 0 && $index < $seats;
+                $row->boundary_tie = false;
+                $row->separator_before = $seats > 0 && $index === $seats;
+                $previousKey = $key;
+            }
+            $question->boundary_tie = false;
+            return;
+        }
+
+        if ($seats === 0) {
+            $previousVotes = null;
+            $rank = 0;
+
+            foreach ($question->results as $index => $row) {
+                if ($previousVotes === null || (int) $row->votes < $previousVotes) {
+                    $rank = $index + 1;
+                }
+                $row->rank = $rank;
+                $row->winner = false;
+                $row->boundary_tie = false;
+                $row->separator_before = false;
+                $previousVotes = (int) $row->votes;
+            }
+
+            $question->boundary_tie = false;
+            return;
+        }
+        $cutoffIndex = min($seats, count($question->results)) - 1;
+        $cutoffVotes = (int) $question->results[$cutoffIndex]->votes;
+        $aboveCutoff = count(array_filter(
+            $question->results,
+            static fn($row): bool => (int) $row->votes > $cutoffVotes
+        ));
+        $atCutoff = count(array_filter(
+            $question->results,
+            static fn($row): bool => (int) $row->votes === $cutoffVotes
+        ));
+        $hasBoundaryTie = $aboveCutoff < $seats && ($aboveCutoff + $atCutoff) > $seats;
+        $previousVotes = null;
+        $rank = 0;
+
+        foreach ($question->results as $index => $row) {
+            if ($previousVotes === null || (int) $row->votes < $previousVotes) {
+                $rank = $index + 1;
+            }
+            $row->rank = $rank;
+            $row->winner = $hasBoundaryTie
+                ? (int) $row->votes > $cutoffVotes
+                : $index < $seats;
+            $row->boundary_tie = $hasBoundaryTie && (int) $row->votes === $cutoffVotes;
+            $row->separator_before = $hasBoundaryTie
+                ? $index > 0 && (int) $row->votes < $cutoffVotes
+                : $index === $seats;
+            $previousVotes = (int) $row->votes;
+        }
+
+        $question->boundary_tie = $hasBoundaryTie;
+    }
+
 }

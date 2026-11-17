@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+  "name": "com_osecurity",
+  "version": "0.2.3",
+  "assets": [
+    {
+      "name": "com_osecurity.admin",
+      "type": "style",
+      "uri": "com_osecurity/css/admin.css"
+    },
+    {
+      "name": "com_osecurity.scan",
+      "type": "script",
+      "uri": "com_osecurity/js/scan.js",
+      "dependencies": ["core"]
+    }
+  ]
+}
