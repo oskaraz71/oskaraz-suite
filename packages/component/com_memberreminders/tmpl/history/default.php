@@ -1,5 +1,6 @@
 <?php
 defined('_JEXEC') or die;
+use Oskaras\Component\Memberreminders\Administrator\Service\Delivery;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 $input = Joomla\CMS\Factory::getApplication()->input;
@@ -15,7 +16,7 @@ $siteTimezone = new DateTimeZone((string) Joomla\CMS\Factory::getConfig()->get('
     <input type="hidden" name="view" value="history">
     <div class="card-body row g-3">
         <div class="col-md-3"><label class="form-label"><?php echo Text::_('COM_MEMBERREMINDERS_USERNAME'); ?></label><input class="form-control" name="username" value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>"></div>
-        <div class="col-md-3"><label class="form-label"><?php echo Text::_('COM_MEMBERREMINDERS_STATUS'); ?></label><select class="form-select" name="status"><option value=""><?php echo Text::_('COM_MEMBERREMINDERS_ALL'); ?></option><option value="sent" <?php echo $status==='sent'?'selected':''; ?>>sent</option><option value="failed" <?php echo $status==='failed'?'selected':''; ?>>failed</option></select></div>
+        <div class="col-md-3"><label class="form-label"><?php echo Text::_('COM_MEMBERREMINDERS_STATUS'); ?></label><select class="form-select" name="status"><option value=""><?php echo Text::_('COM_MEMBERREMINDERS_ALL'); ?></option><?php foreach (Delivery::LABELS as $code=>$label): ?><option value="<?= $code ?>" <?= $status===$code?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div>
         <div class="col-md-3"><label class="form-label"><?php echo Text::_('COM_MEMBERREMINDERS_TEMPLATE_KEY'); ?></label><input class="form-control" name="template" value="<?php echo htmlspecialchars($template, ENT_QUOTES, 'UTF-8'); ?>"></div>
         <div class="col-md-2"><label class="form-label"><?php echo Text::_('COM_MEMBERREMINDERS_LIMIT'); ?></label><input type="number" class="form-control" name="limit" value="<?php echo (int)$limit; ?>"></div>
         <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary" type="submit"><?php echo Text::_('COM_MEMBERREMINDERS_FILTER_BUTTON'); ?></button></div>
@@ -35,7 +36,7 @@ $siteTimezone = new DateTimeZone((string) Joomla\CMS\Factory::getConfig()->get('
 <td><?php echo htmlspecialchars($row->email, ENT_QUOTES, 'UTF-8'); ?></td>
 <td><?php echo htmlspecialchars($row->template_key, ENT_QUOTES, 'UTF-8'); ?></td>
 <td><?php echo htmlspecialchars($row->subject ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-<td><?php echo htmlspecialchars($row->status, ENT_QUOTES, 'UTF-8'); ?></td>
+<td><?php echo htmlspecialchars(Delivery::LABELS[$row->status] ?? $row->status, ENT_QUOTES, 'UTF-8'); ?></td>
 <td><?php echo htmlspecialchars($row->created_by_username ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
 <td><?php echo htmlspecialchars($row->message, ENT_QUOTES, 'UTF-8'); ?></td>
 </tr>

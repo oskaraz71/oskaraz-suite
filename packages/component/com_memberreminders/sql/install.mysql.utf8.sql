@@ -6,7 +6,8 @@ CREATE TABLE IF NOT EXISTS `#__memberreminders_log` (
   `template_key` varchar(100) NOT NULL DEFAULT 'login_info',
   `subject` varchar(255) NOT NULL DEFAULT '',
   `body` mediumtext NULL,
-  `sent_at` datetime NOT NULL,
+  delivery_id varchar(320) CHARACTER SET ascii NULL UNIQUE,
+            `sent_at` datetime NOT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'sent',
   `message` text NULL,
   `created_by` int unsigned NOT NULL DEFAULT 0,
@@ -59,3 +60,20 @@ CREATE TABLE IF NOT EXISTS `#__memberreminders_queue` (
  KEY `idx_due` (`status`,`send_at`),
  KEY `idx_creator` (`created_by`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS #__memberreminders_campaigns (
+ batch_key char(32) PRIMARY KEY,
+ original_subject text NOT NULL,
+ original_body mediumtext NOT NULL,
+ template_id int unsigned NOT NULL,
+ event_id int unsigned NOT NULL,
+ due_at datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS #__memberreminders_attempts (
+ id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ queue_id bigint unsigned NOT NULL,
+ attempted_at datetime NOT NULL,
+ delivery_id varchar(320) CHARACTER SET ascii NULL,
+ KEY idx_attempt_time (attempted_at),
+ KEY idx_attempt_queue (queue_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

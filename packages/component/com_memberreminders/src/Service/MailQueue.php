@@ -21,15 +21,23 @@ final class MailQueue
         return $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     }
 
-    public function enqueue(array $messages, string $dueUtc, string $key, int $creator): int
+    public function enqueue(array $messages, string $dueUtc, string $key, int $creator, array $original = []): int
     {
         if (!preg_match('/^[a-f0-9]{32}$/D', $key)) { throw new \InvalidArgumentException('Atnaujinkite formą ir pakartokite planavimą.'); }
         if (!$messages) { throw new \InvalidArgumentException('Nėra gavėjų. Pirmiausia patikrinkite gavėjų peržiūrą.'); }
         $db = $this->db;
-        $existing = $db->setQuery('SELECT COUNT(*) FROM #__memberreminders_queue WHERE batch_key=' . $db->quote($key) . ' AND created_by=' . $creator)->loadResult();
-        if ($existing) { return (int) $existing; }
+        $existing = $db->setQuery('SELECT COUNT(*) FROM #__memberreminders_queue WHERE batch_key=' . $db->quote($key))->loadResult();
+        if ($existing) {
+            $owner=$db->setQuery('SELECT created_by FROM #__memberreminders_queue WHERE batch_key='.$db->quote($key))->loadResult();
+            if ((int)$owner !== $creator) throw new \InvalidArgumentException('Netinkamas kampanijos kodas.');
+            return (int)$existing;
+        }
         $db->transactionStart();
         try {
+            if ($original) {
+                $meta=(object)($original+['batch_key'=>$key,'due_at'=>$dueUtc]);
+                $db->insertObject('#__memberreminders_campaigns',$meta);
+            }
             $seen = [];
             foreach ($messages as $message) {
                 $email = strtolower(trim($message['email']));
@@ -47,27 +55,73 @@ final class MailQueue
         } catch (\Throwable $e) { $db->transactionRollback(); throw $e; }
     }
 
-    public function run(callable $deliver, callable $log, int $limit = 25): array
+    public const DEFAULTS = [
+        'per_minute'=>25, 'per_hour'=>500, 'retry_count'=>2, 'retry_minutes'=>15,
+        'window_from'=>'00:00', 'window_to'=>'00:00',
+    ];
+
+    public static function inWindow(string $time, string $from, string $to): bool
     {
-        $db = $this->db; $start = microtime(true);
-        $now = $db->quote(gmdate('Y-m-d H:i:s'));
-        $rows = $db->setQuery("SELECT * FROM #__memberreminders_queue WHERE status='pending' AND send_at <= $now ORDER BY send_at,id", 0, max(1, min(100, $limit)))->loadObjectList() ?: [];
-        $stats = ['sent' => 0, 'failed' => 0];
-        foreach ($rows as $row) {
-            if (microtime(true) - $start > 20) { break; }
-            // Atomic compare-and-set protects against concurrent task/cron invocations and cancellation.
-            $db->setQuery("UPDATE #__memberreminders_queue SET status='sending', started_at=$now WHERE id=" . (int)$row->id . " AND status='pending'")->execute();
-            if ($db->getAffectedRows() !== 1) { continue; }
-            $status = 'sent'; $message = '';
+        if ($from === $to) return true;
+        return $from < $to ? ($time >= $from && $time < $to) : ($time >= $from || $time < $to);
+    }
+
+    public function run(callable $deliver, callable $log, int $limit = 25, array $options=[]): array
+    {
+        $db=$this->db;
+        $cfg=$options+self::DEFAULTS;
+        $zone=new \DateTimeZone($cfg['zone'] ?? 'UTC');
+        $stats=['sent'=>0,'failed'=>0,'retry'=>0];
+        $start=microtime(true);
+        $now=$db->quote(gmdate('Y-m-d H:i:s'));
+        $budget=min(500,$limit);
+        foreach ([60=>'per_minute',3600=>'per_hour'] as $seconds=>$key) {
+            $cutoff=$db->quote(gmdate('Y-m-d H:i:s',time()-$seconds));
+            $used=(int)$db->setQuery("SELECT COUNT(*) FROM #__memberreminders_attempts WHERE attempted_at > $cutoff")->loadResult();
+            $budget=min($budget,(int)$cfg[$key]-$used);
+        }
+        if ($budget<=0) return $stats;
+        $rows=$db->setQuery("SELECT id FROM #__memberreminders_queue WHERE status='pending' AND send_at <= $now ORDER BY send_at,id",0,$budget)->loadColumn();
+        foreach ($rows as $id) {
+            $id=(int)$id;
+            $local=(new \DateTimeImmutable('now',$zone))->format('H:i');
+            if (microtime(true)-$start>20 || !self::inWindow($local,$cfg['window_from'],$cfg['window_to'])) break;
+            $stamp=gmdate('Y-m-d H:i:s');
+            $now=$db->quote($stamp);
+            $db->transactionStart();
             try {
-                if ($deliver($row) !== true) { throw new \RuntimeException('Pašto serveris nepatvirtino siuntimo.'); }
-            } catch (\Throwable $e) { $status = 'failed'; $message = $e->getMessage(); }
-            // If persistence fails here, retain 'sending': never risk a duplicate automatic delivery.
-            $db->setQuery('UPDATE #__memberreminders_queue SET status=' . $db->quote($status)
-                . ', message=' . $db->quote($message) . ', finished_at=' . $db->quote(gmdate('Y-m-d H:i:s'))
-                . ' WHERE id=' . (int)$row->id . " AND status='sending'")->execute();
-            $stats[$status]++;
-            $log($row, $status, $message);
+                $db->setQuery("UPDATE #__memberreminders_queue SET status='sending', started_at=$now WHERE id=$id AND status='pending' AND send_at <= $now")->execute();
+                if ($db->getAffectedRows()!==1) { $db->transactionRollback(); continue; }
+                $row=$db->setQuery("SELECT * FROM #__memberreminders_queue WHERE id=$id")->loadObject();
+                $attempt=(object)['queue_id'=>$id,'attempted_at'=>$stamp];
+                $db->insertObject('#__memberreminders_attempts',$attempt,'id');
+                $db->transactionCommit();
+            } catch (\Throwable $e) { $db->transactionRollback(); throw $e; }
+            $status='sent'; $message=''; $retry=false;
+            try {
+                if ($deliver($row)!==true) throw new \RuntimeException('Siuntimas nepatvirtintas.');
+            } catch (\Throwable $e) {
+                $status='failed';
+                $message=$e->getMessage();
+                if (!empty($row->temporary_rejection)) {
+                    $count=(int)$db->setQuery("SELECT COUNT(*) FROM #__memberreminders_attempts WHERE queue_id=$id")->loadResult();
+                    $retry=$count<=(int)$cfg['retry_count'];
+                }
+            }
+            $next=$retry ? gmdate('Y-m-d H:i:s',time()+60*(int)$cfg['retry_minutes']) : $row->send_at;
+            $db->transactionStart();
+            try {
+                if (!empty($row->delivery_id)) {
+                    $db->setQuery('UPDATE #__memberreminders_attempts SET delivery_id='.$db->quote($row->delivery_id).' WHERE id='.(int)$attempt->id)->execute();
+                }
+                $db->setQuery('UPDATE #__memberreminders_queue SET status='.$db->quote($retry?'pending':$status)
+                    .', message='.$db->quote($message).', send_at='.$db->quote($next)
+                    .', finished_at='.($retry?'NULL':$db->quote(gmdate('Y-m-d H:i:s')))
+                    ." WHERE id=$id AND status='sending'")->execute();
+                $log($row,$retry?'retry':$status,$message);
+                $db->transactionCommit();
+            } catch (\Throwable $e) { $db->transactionRollback(); throw $e; }
+            $stats[$retry?'retry':$status]++;
         }
         return $stats;
     }
@@ -75,7 +129,7 @@ final class MailQueue
     public function cancel(string $key, int $creator, bool $superUser): void
     {
         if (!preg_match('/^[a-f0-9]{32}$/D', $key)) { throw new \InvalidArgumentException('Netinkamas siuntimo numeris.'); }
-        $sql = "UPDATE #__memberreminders_queue SET status='cancelled' WHERE status='pending' AND batch_key=" . $this->db->quote($key);
+        $sql = "UPDATE #__memberreminders_queue SET status='cancelled' WHERE status IN ('pending','paused') AND batch_key=" . $this->db->quote($key);
         if (!$superUser) { $sql .= ' AND created_by=' . $creator; }
         $this->db->setQuery($sql)->execute();
     }

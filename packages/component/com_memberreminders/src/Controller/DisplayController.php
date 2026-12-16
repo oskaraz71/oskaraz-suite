@@ -13,7 +13,7 @@ $document = Factory::getDocument();
 
 $document->addStyleSheet(
     Uri::root() .
-    'media/com_memberreminders/css/admin.css?v=' . rawurlencode((string) (json_decode((string) (\Joomla\CMS\Extension\ExtensionHelper::getExtensionRecord('com_memberreminders', 'component')->manifest_cache ?? '{}'), true)['version'] ?? '1.4.17'))
+    'media/com_memberreminders/css/admin.css?v=' . (int) @filemtime(JPATH_ROOT . '/media/com_memberreminders/css/admin.css')
 );
 
 class DisplayController extends BaseController
@@ -45,13 +45,11 @@ class DisplayController extends BaseController
             return;
         }
         try {
-            if (($data['send_mode'] ?? 'now') === 'later') {
-                $count = $model->scheduleReminders($data);
-                $this->app->enqueueMessage('Siuntimas suplanuotas. Gavėjų: ' . $count . '.');
-                $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=scheduled', false));
-                return;
-            }
-            $report = $model->sendReminders($data);
+            $data['send_mode']=$data['send_mode'] ?? 'now';
+            $count=$model->scheduleReminders($data);
+            $this->app->enqueueMessage('Kampanija įtraukta į eilę. Gavėjų: '.$count.'.');
+            $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=scheduled&batch='.$data['schedule_key'],false));
+            return;
         } catch (\InvalidArgumentException $e) {
             $this->app->enqueueMessage($e->getMessage(), 'error');
             $this->input->set('view', 'reminders');
@@ -59,8 +57,42 @@ class DisplayController extends BaseController
             parent::display();
             return;
         }
-        $this->app->setUserState('com_memberreminders.report', $report);
-        $this->setRedirect(Route::_('index.php?option=com_memberreminders', false));
+    }
+
+    public function campaignAction(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $model=$this->getModel('Reminders','Administrator');
+        $post=$this->input->post;
+        $key=$post->getCmd('batch');
+        $action=$post->getCmd('operation');
+        $service=$model->campaigns();
+        try {
+            if ($action==='repeat') {
+                if (!$model->schedulerReady()) throw new \InvalidArgumentException('Pirmiausia įjunkite planuoklio užduotį.');
+                $newKey=$post->getCmd('new_key');
+                $n=$service->repeat($key,$post->get('recipients',[],'array'),$newKey);
+                $key=$newKey;
+                $this->app->enqueueMessage('Sukurta nauja kampanija. Gavėjų: '.$n);
+            } else {
+                $this->app->enqueueMessage('Pakeista eilės įrašų: '.$service->change($key,$action));
+            }
+        } catch (\InvalidArgumentException $e) { $this->app->enqueueMessage($e->getMessage(),'warning'); }
+        $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=scheduled&batch='.$key,false));
+    }
+
+    public function exportCampaign(): void
+    {
+        Session::checkToken('post') or die('Invalid Token');
+        $key=$this->input->post->getCmd('batch');
+        [$summary,$meta,$rows]=$this->getModel('Reminders','Administrator')->campaigns()->detail($key);
+        $bytes=\Oskaras\Component\Memberreminders\Administrator\Service\CampaignReport::xlsx(
+            $rows,Factory::getConfig()->get('offset','UTC'));
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="kampanija-'.$key.'.xlsx"');
+        header('Cache-Control: private, no-store');
+        echo $bytes;
+        $this->app->close();
     }
 
     public function cancelScheduled(): void
@@ -104,8 +136,10 @@ class DisplayController extends BaseController
     {
         Session::checkToken('post') or die('Invalid Token');
         $model = $this->getModel('Reminders', 'Administrator');
-        $model->saveSettings($this->input->post->getArray());
-        $this->app->enqueueMessage('Nustatymai išsaugoti.');
+        try {
+            $model->saveSettings($this->input->post->getArray());
+            $this->app->enqueueMessage('Nustatymai išsaugoti.');
+        } catch (\InvalidArgumentException $e) { $this->app->enqueueMessage($e->getMessage(),'warning'); }
         $this->setRedirect(Route::_('index.php?option=com_memberreminders&tab=settings', false));
     }
 

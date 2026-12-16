@@ -8,13 +8,18 @@ use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Mail\MailHelper;
 use Joomla\CMS\User\UserHelper;
 use Throwable;
+use Oskaras\Component\Memberreminders\Administrator\Service\MailQueue;
+use Oskaras\Component\Memberreminders\Administrator\Service\Delivery;
+use Oskaras\Component\Memberreminders\Administrator\Service\BounceInbox;
 
 class RemindersModel extends BaseDatabaseModel
 {
+    private bool $tablesReady = false;
     private string $defaultTemplateKey = 'login_info';
 
     public function ensureTables(): void
     {
+        if ($this->tablesReady) return;
         $db = $this->getDatabase();
         $db->setQuery("CREATE TABLE IF NOT EXISTS `#__memberreminders_log` (
             `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -24,6 +29,7 @@ class RemindersModel extends BaseDatabaseModel
             `template_key` varchar(100) NOT NULL DEFAULT 'login_info',
             `subject` varchar(255) NOT NULL DEFAULT '',
             `body` mediumtext NULL,
+            delivery_id varchar(320) CHARACTER SET ascii NULL UNIQUE,
             `sent_at` datetime NOT NULL,
             `status` varchar(20) NOT NULL DEFAULT 'sent',
             `message` text NULL,
@@ -34,12 +40,16 @@ class RemindersModel extends BaseDatabaseModel
             KEY `idx_status` (`status`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci")->execute();
 
+        $columns=$db->setQuery('SHOW COLUMNS FROM #__memberreminders_log')->loadColumn();
         foreach ([
-            "ALTER TABLE `#__memberreminders_log` ADD `subject` varchar(255) NOT NULL DEFAULT '' AFTER `template_key`",
-            "ALTER TABLE `#__memberreminders_log` ADD `body` mediumtext NULL AFTER `subject`",
-            "ALTER TABLE `#__memberreminders_log` ADD `created_by` int unsigned NOT NULL DEFAULT 0 AFTER `message`",
-        ] as $sql) {
-            try { $db->setQuery($sql)->execute(); } catch (Throwable $e) {}
+            'delivery_id'=>'varchar(320) CHARACTER SET ascii NULL UNIQUE',
+            'subject'=>"varchar(255) NOT NULL DEFAULT ''",
+            'body'=>'mediumtext NULL',
+            'created_by'=>'int unsigned NOT NULL DEFAULT 0',
+        ] as $field=>$definition) {
+            if (!in_array($field,$columns,true)) {
+                $db->setQuery("ALTER TABLE #__memberreminders_log ADD $field $definition")->execute();
+            }
         }
 
         $db->setQuery("CREATE TABLE IF NOT EXISTS `#__memberreminders_templates` (
@@ -63,6 +73,7 @@ class RemindersModel extends BaseDatabaseModel
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci")->execute();
 
         $this->seedDefaults();
+        $this->tablesReady = true;
     }
 
     private function seedDefaults(): void
@@ -129,8 +140,20 @@ class RemindersModel extends BaseDatabaseModel
             'reset_url' => trim((string)($data['reset_url'] ?? '')),
             'default_password' => (string)($data['default_password'] ?? ''),
             'default_limit' => (string)($data['default_limit'] ?? 'all'),
+            'bounce_enabled' => empty($data['bounce_enabled']) ? '0' : '1',
             'allowed_groups' => implode(',', array_map('intval', $allowed)),
         ];
+        foreach (MailQueue::DEFAULTS as $field=>$default) {
+            $value=(string)($data[$field] ?? $default);
+            if (is_int($default)) {
+                $max=['per_minute'=>500,'per_hour'=>100000,'retry_count'=>10,'retry_minutes'=>1440][$field];
+                if (!ctype_digit($value) || (int)$value> $max || (int)$value<($field==='retry_count'?0:1))
+                    throw new \InvalidArgumentException('Patikrinkite siuntimo ribas.');
+            } elseif (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$value)) {
+                throw new \InvalidArgumentException('Neteisingas siuntimo laikas.');
+            }
+            $values[$field]=$value;
+        }
         foreach ($values as $k=>$v) {
             $db->setQuery('REPLACE INTO ' . $db->quoteName('#__memberreminders_settings') . ' (`name`,`value`) VALUES (' . $db->quote($k) . ',' . $db->quote($v) . ')')->execute();
         }
@@ -445,7 +468,9 @@ class RemindersModel extends BaseDatabaseModel
     private function queue(): \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue
     {
         $db = $this->getDatabase();
-        $db->setQuery(file_get_contents(dirname(__DIR__, 2) . '/sql/queue.mysql.utf8.sql'))->execute();
+        foreach (['queue','campaigns','attempts'] as $table) {
+            $db->setQuery(file_get_contents(dirname(__DIR__,2).'/sql/'.$table.'.mysql.utf8.sql'))->execute();
+        }
         return new \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue($db);
     }
 
@@ -464,7 +489,7 @@ class RemindersModel extends BaseDatabaseModel
         if (!$this->schedulerReady()) {
             throw new \InvalidArgumentException('Pirmiausia įjunkite oKomunikacijos užduoties įskiepį ir sukurkite aktyvią užduotį Joomla užduočių planuoklyje.');
         }
-        $due = \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue::parseTime(
+        $due = ($input['send_mode'] ?? 'later') === 'now' ? gmdate('Y-m-d H:i:s') : \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue::parseTime(
             (string)($input['schedule_at'] ?? ''), (string)Factory::getConfig()->get('offset', 'UTC')
         );
         $recipients = $this->getPreview($input);
@@ -482,7 +507,19 @@ class RemindersModel extends BaseDatabaseModel
                 'body' => $this->normaliseEmailAssetUrls($this->renderTemplate($body, $member, $vars)),
             ];
         }
-        return $this->queue()->enqueue($messages, $due, (string)($input['schedule_key'] ?? ''), (int)Factory::getUser()->id);
+        return $this->queue()->enqueue($messages, $due, (string)($input['schedule_key'] ?? ''), (int)Factory::getUser()->id, [
+            'original_subject'=>$subject,'original_body'=>$body,'template_id'=>(int)($tpl['id'] ?? 0),
+            'event_id'=>(int)($input['event_id'] ?? 0),
+        ]);
+    }
+
+    public function campaigns(): \Oskaras\Component\Memberreminders\Administrator\Service\Campaigns
+    {
+        if (!$this->canUseComponent()) throw new \RuntimeException('Neturite prieigos.',403);
+        $this->ensureTables();
+        $this->queue();
+        return new \Oskaras\Component\Memberreminders\Administrator\Service\Campaigns(
+            $this->getDatabase(),(int)Factory::getUser()->id,$this->isSuperUser());
     }
 
     public function getScheduled(): array
@@ -500,7 +537,14 @@ class RemindersModel extends BaseDatabaseModel
     public function processScheduled(): array
     {
         $config = Factory::getConfig();
-        return $this->queue()->run(
+        $settings=$this->getSettings()+MailQueue::DEFAULTS;
+        $settings['zone']=$config->get('offset','UTC');
+        $queue=$this->queue();
+        $db=$this->getDatabase();
+        $lock=$db->quote('okom_'.sha1($db->getPrefix().$config->get('db')));
+        if ((int)$db->setQuery("SELECT GET_LOCK($lock,0)")->loadResult()!==1) return ['sent'=>0,'failed'=>0];
+        try {
+            return $queue->run(
             static function (object $row) use ($config): bool {
                 $mail = Factory::getMailer();
                 $mail->CharSet = 'UTF-8';
@@ -510,17 +554,42 @@ class RemindersModel extends BaseDatabaseModel
                 $mail->setSubject($row->subject);
                 $mail->setBody($row->body);
                 $mail->isHtml($row->body !== strip_tags($row->body));
-                return $mail->Send() === true;
+                return Delivery::send($mail, $row, $config);
             },
             function (object $row, string $status, string $message): void {
-                $member = (object)['id' => $row->user_id, 'name' => $row->name, 'username' => $row->username, 'email' => $row->email];
+                $member = (object)['delivery_id' => $row->delivery_id ?? null, 'id' => $row->user_id, 'name' => $row->name, 'username' => $row->username, 'email' => $row->email];
                 $this->logSend($member, $status, $message, $row->template_key, $row->subject, $row->body, (int)$row->created_by);
-            }
-        );
+            }, (int)$settings['per_minute'], $settings
+            );
+        } finally {
+            $db->setQuery("SELECT RELEASE_LOCK($lock)")->loadResult();
+        }
     }
 
-    public function getPreview(array $input): array
+    public function checkBounces(): bool
     {
+        $db = $this->getDatabase();
+        $settings = $db->setQuery("SELECT name,value FROM #__memberreminders_settings WHERE name IN ('bounce_enabled','bounce_cursor')")->loadAssocList('name','value');
+        if (empty($settings['bounce_enabled'])) return true;
+        $save = static function (string $key, string $value) use ($db): void {
+            $db->setQuery("REPLACE INTO #__memberreminders_settings (name,value) VALUES (".$db->quote($key).",".$db->quote($value).")")->execute();
+        };
+        $ok = true;
+        try {
+            [$cursor,$note] = (new BounceInbox())->scan(Factory::getConfig(), $settings['bounce_cursor'] ?? '',
+                static fn(string $raw): int => Delivery::apply($db,$raw));
+            $save('bounce_cursor',$cursor);
+        } catch (Throwable $e) {
+            $ok = false;
+            $note = get_class($e) === \RuntimeException::class ? $e->getMessage() : 'Patikra nepavyko. Patikrinkite IMAP ir duomenų bazę.';
+        }
+        $save('bounce_note',(new \DateTimeImmutable('now',new \DateTimeZone(Factory::getConfig()->get('offset','UTC'))))->format('Y-m-d H:i:s T').' · '.$note);
+        return $ok;
+    }
+
+    public function getPreview(array $input, ?array &$excluded = null): array
+    {
+        if ($excluded !== null) $excluded = [];
         $settings = $this->getSettings();
 
         $filter = (string) ($input['filter'] ?? 'all');
@@ -534,16 +603,29 @@ class RemindersModel extends BaseDatabaseModel
         $templateKey = (string) ($template['alias'] ?? $this->defaultTemplateKey);
 
         $manualEmails = $this->parseAdditionalEmails((string) ($input['additional_emails'] ?? ''));
-        $recipients = $filter === 'external_only' ? [] : $this->getRecipients(
+        $recipients = $filter === 'external_only' && $excluded === null ? [] : $this->getRecipients(
             $filter,
             $username,
             $days,
             $limit,
             $onlyNotSent,
             $groupIds,
-            $templateKey
+            $templateKey,
+            $excluded
         );
-        return $this->mergeAdditionalRecipients($recipients, $manualEmails, $onlyNotSent, $templateKey);
+        $result = $this->mergeAdditionalRecipients($recipients, $manualEmails, $onlyNotSent, $templateKey);
+        if ($excluded !== null) {
+            $included = [];
+            foreach ($result as $recipient) {
+                $included[strtolower(trim($recipient->email))] = $recipient;
+            }
+            foreach ($excluded as $item) {
+                $match = $included[strtolower(trim($item->email))] ?? null;
+                $item->coverage = !$match ? 'Adreso sąraše nėra' : (!empty($match->external)
+                    ? 'Adresas pridėtas rankiniu būdu' : 'Adresas įtrauktas per paskyrą #'.$match->id);
+            }
+        }
+        return $result;
     }
 
     public function parseAdditionalEmails(string $input): array
@@ -570,9 +652,9 @@ class RemindersModel extends BaseDatabaseModel
         if ($onlyNotSent && $emails) {
             $db = $this->getDatabase();
             $query = $db->getQuery(true)->select('email')->from($db->quoteName('#__memberreminders_log'))
-                ->where('template_key=' . $db->quote($templateKey))->where('status=' . $db->quote('sent'));
+                ->where('template_key=' . $db->quote($templateKey))->where("status IN ('sent','delayed','bounced')");
             foreach ($db->setQuery($query)->loadColumn() ?: [] as $email) {
-                $sent[strtolower(trim($email))] = true;
+                $sent[strtolower(trim((string)$email))] = true;
             }
         }
         foreach ($emails as $email) {
@@ -626,117 +708,74 @@ public function sendTestEmail(array $input, string $testEmail): bool
 
     return $result === true;
 }
-    public function sendReminders(array $input): array
-    {
-        $s = $this->getSettings();
-        $tpl = $this->getSelectedTemplate($input);
-        $subjectTemplate = trim((string)($input['subject'] ?? $tpl['subject']));
-        $bodyTemplate = (string)($input['body'] ?? $tpl['body']);
-        $eventVars = $this->getEventVars($input);
-        $templateKey = (string)($tpl['alias'] ?? $this->defaultTemplateKey);
-        $limit = $this->normalizeLimit($input['limit'] ?? $s['default_limit']);
-        if (!$this->canUseComponent()) {
-            throw new \RuntimeException('Neturite teisės siųsti laiškų.', 403);
-        }
-        // Preview and sending must resolve exactly the same recipient set.
-        $recipients = $this->getPreview($input);
-        $report = ['found'=>count($recipients),'limit'=>$limit===0?'Visi':$limit,'sent'=>0,'failed'=>0,'rows'=>[]];
-        $config = Factory::getConfig();
-        $fromEmail = (string)$config->get('mailfrom');
-        $fromName = (string)$config->get('fromname');
-        foreach ($recipients as $member) {
-            $status='sent'; $message='';
-            $renderedSubject = $this->renderTemplate($subjectTemplate, $member, $eventVars);
-            $renderedBody = $this->normaliseEmailAssetUrls($this->renderTemplate($bodyTemplate, $member, $eventVars));
-            if (!MailHelper::isEmailAddress($member->email)) { $status='failed'; $message='Neteisingas el. pašto adresas'; $report['failed']++; }
-            else {
-                $mail = Factory::getMailer();
-                $mail->CharSet = 'UTF-8';
-                $mail->setSender([$fromEmail,$fromName]);
-                $mail->addRecipient($member->email);
-                $mail->setSubject($renderedSubject);
-                $mail->setBody($renderedBody);
-                $mail->isHtml($this->looksLikeHtml($renderedBody));
-                try { $result=$mail->Send(); if ($result===true) $report['sent']++; else { $status='failed'; $message='Joomla Mailer grąžino klaidą'; $report['failed']++; } }
-                catch (Throwable $e) { $status='failed'; $message=$e->getMessage(); $report['failed']++; }
-            }
-            $this->logSend($member,$status,$message,$templateKey,$renderedSubject,$renderedBody);
-            $report['rows'][]=['name'=>$member->name,'username'=>$member->username,'email'=>$member->email,'status'=>$status,'message'=>$message];
-        }
-        return $report;
-    }
-
-    private function getRecipients(string $filter, string $username, int $days, int $limit, bool $onlyNotSent, array $groupIds, string $templateKey): array
+    private function getRecipients(string $filter, string $username, int $days, int $limit, bool $onlyNotSent, array $groupIds, string $templateKey, ?array &$excluded): array
     {
         $db = $this->getDatabase();
-        $q = $db->getQuery(true)->select(['u.id','u.name','u.username','u.email','u.password','u.registerDate','u.lastvisitDate'])->from($db->quoteName('#__users','u'))->where('u.block=0')->where('u.email <> ' . $db->quote(''))->where('u.id NOT IN (SELECT user_id FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE group_id IN (7,8))');
-        if ($groupIds) { $q->where('u.id IN (SELECT user_id FROM ' . $db->quoteName('#__user_usergroup_map') . ' WHERE group_id IN (' . implode(',', $groupIds) . '))'); }
-        if ($onlyNotSent) {
-            $sub=$db->getQuery(true)->select('l.user_id')->from($db->quoteName('#__memberreminders_log','l'))->where('l.template_key=' . $db->quote($templateKey))->where('l.status=' . $db->quote('sent'));
-            $q->where('u.id NOT IN (' . $sub . ')');
+        $fields = ['u.id','u.name','u.username','u.email','u.registerDate','u.lastvisitDate'];
+        if ($filter === 'default_password') $fields[] = 'u.password';
+        $q = $db->getQuery(true)->select($fields)->from($db->quoteName('#__users','u'));
+        // Use the same SQL predicates for preview diagnostics and actual delivery.
+        $rules = [
+            'blocked'=>['u.block=0','Paskyra užblokuota'],
+            'empty'=>["TRIM(u.email) <> ''",'Nenurodytas el. paštas'],
+        ];
+        if ($filter === 'external_only') {
+            $rules['external'] = ['1=0','Pasirinkti tik ranka įrašyti adresai'];
+        } else {
+            if ($groupIds) {
+                $rules['group'] = ['u.id IN (SELECT user_id FROM '.$db->quoteName('#__user_usergroup_map')
+                    .' WHERE group_id IN ('.implode(',', $groupIds).'))','Nepriklauso nė vienai pasirinktai grupei'];
+            }
+            if ($onlyNotSent) {
+                $rules['sent'] = ['u.id NOT IN (SELECT user_id FROM '.$db->quoteName('#__memberreminders_log')
+                    .' WHERE template_key='.$db->quote($templateKey)." AND status IN ('sent','delayed','bounced'))",
+                    'Įjungta „Tik dar nesiųstiems“. Jau siųsta pagal šabloną „'.$templateKey.'“'];
+            }
+            if ($filter === 'old_login') {
+                $date = Factory::getDate('-'.$days.' days')->toSql();
+                $rules['login'] = ["u.lastvisitDate <> '0000-00-00 00:00:00' AND u.lastvisitDate < ".$db->quote($date),
+                    "Niekada neprisijungė arba prisijungė per pastarąsias $days d."];
+            } elseif ($filter === 'never_logged') {
+                $rules['login'] = ["u.lastvisitDate IS NULL OR u.lastvisitDate = '0000-00-00 00:00:00'",'Narys jau buvo prisijungęs'];
+            } elseif ($filter === 'username') {
+                $rules['username'] = $username === '' ? ['1=0','Neįvestas prisijungimo vardas']
+                    : ['u.username LIKE '.$db->quote('%'.$db->escape($username,true).'%',false),'Neatitinka prisijungimo vardo filtro'];
+            }
         }
-        switch ($filter) {
-            case 'all':
-                // Papildomo vartotojų filtro netaikome.
-                break;
-
-            case 'old_login':
-                $date = Factory::getDate('-' . $days . ' days')->toSql();
-                $q->where(
-                    $db->quoteName('u.lastvisitDate') . ' < ' . $db->quote($date)
-                )->where(
-                    $db->quoteName('u.lastvisitDate')
-                    . ' <> '
-                    . $db->quote('0000-00-00 00:00:00')
-                );
-                break;
-
-            case 'default_password':
-                // Slaptažodžio maiša tikrinama PHP pusėje po SQL užklausos.
-                break;
-
-            case 'username':
-                if ($username === '') {
-                    return [];
-                }
-
-                $q->where(
-                    $db->quoteName('u.username')
-                    . ' LIKE '
-                    . $db->quote(
-                        '%' . $db->escape($username, true) . '%',
-                        false
-                    )
-                );
-                break;
-
-            case 'never_logged':
-                $q->where(
-                    '('
-                    . $db->quoteName('u.lastvisitDate')
-                    . ' IS NULL OR '
-                    . $db->quoteName('u.lastvisitDate')
-                    . ' = '
-                    . $db->quote('0000-00-00 00:00:00')
-                    . ')'
-                );
-                break;
-
-            default:
-                // Nežinomas filtras traktuojamas kaip „Visi“.
-                break;
+        foreach ($rules as $key=>[$condition]) {
+            if ($excluded === null) $q->where('('.$condition.')');
+            else $q->select("CASE WHEN ($condition) THEN 0 ELSE 1 END AS skip_".$key);
         }
-        $q->order('u.name ASC'); $db->setQuery($q); $rows=$db->loadObjectList() ?: [];
-        if ($filter === 'default_password') { $pwd = $this->getSettings()['default_password']; $rows = array_values(array_filter($rows, fn($r)=>UserHelper::verifyPassword($pwd,$r->password,(int)$r->id))); }
-        // Deduplicate before limiting: overlapping groups and shared account emails count once.
+        $rows = $db->setQuery($q->order('u.name ASC, u.id ASC'))->loadObjectList() ?: [];
+        $pwd = $filter === 'default_password' ? $this->getSettings()['default_password'] : null;
         $unique = [];
         foreach ($rows as $row) {
-            $key = strtolower(trim($row->email));
-            if (!isset($unique[$key])) { $unique[$key] = $row; }
+            $reasons = [];
+            if ($excluded !== null) {
+                foreach ($rules as $key=>[, $label]) {
+                    if ($row->{'skip_'.$key}) $reasons[$key] = $label;
+                    unset($row->{'skip_'.$key});
+                }
+            }
+            $row->email = trim((string)$row->email);
+            $address = strtolower($row->email);
+            if ($address === '') $reasons['empty']='Nenurodytas el. paštas';
+            elseif (!MailHelper::isEmailAddress($row->email)) $reasons['invalid']='Netinkamas el. pašto formatas';
+            if (!$reasons && $pwd !== null && !UserHelper::verifyPassword($pwd,$row->password,(int)$row->id)) {
+                $reasons['password']='Neatitinka pradinio slaptažodžio filtro';
+            }
+            unset($row->password);
+            if (!$reasons) {
+                if (isset($unique[$address])) $reasons['duplicate']='Pasikartojantis el. paštas';
+                elseif ($limit>0 && count($unique)>=$limit) $reasons['limit']='Pasiektas gavėjų limitas ('.$limit.')';
+            }
+            if (!$reasons) $unique[$address]=$row;
+            elseif ($excluded !== null) {
+                $excluded[]=(object)['id'=>$row->id,'name'=>$row->name,'username'=>$row->username,
+                    'email'=>$row->email,'reasons'=>$reasons];
+            }
         }
-        $rows = array_values($unique);
-        if ($limit>0) $rows=array_slice($rows,0,$limit);
-        return $rows;
+        return array_values($unique);
     }
 
     private function normalizeLimit($value): int { if ((string)$value==='all') return 0; $v=(int)$value; return in_array($v,[10,25,50,100],true)?$v:25; }
@@ -843,8 +882,8 @@ public function sendTestEmail(array $input, string $testEmail): bool
 
     private function logSend(object $member, string $status, string $message, string $templateKey, string $subject, string $body, ?int $createdBy = null): void
     {
-        $db=$this->getDatabase(); $cols=['user_id','username','email','template_key','subject','body','sent_at','status','message','created_by'];
-        $vals=[(int)$member->id,$db->quote($member->username),$db->quote($member->email),$db->quote($templateKey),$db->quote($subject),$db->quote($body),$db->quote(Factory::getDate()->toSql()),$db->quote($status),$db->quote($message),($createdBy ?? (int)Factory::getUser()->id)];
+        $db=$this->getDatabase(); $cols=['user_id','username','email','template_key','subject','body','sent_at','status','message','created_by','delivery_id'];
+        $vals=[(int)$member->id,$db->quote($member->username),$db->quote($member->email),$db->quote($templateKey),$db->quote(mb_substr($subject,0,255)),$db->quote($body),$db->quote(Factory::getDate()->toSql()),$db->quote($status),$db->quote($message),($createdBy ?? (int)Factory::getUser()->id),isset($member->delivery_id)?$db->quote($member->delivery_id):'NULL'];
         $db->setQuery($db->getQuery(true)->insert($db->quoteName('#__memberreminders_log'))->columns($db->quoteName($cols))->values(implode(',',$vals)))->execute();
     }
 

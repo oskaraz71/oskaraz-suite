@@ -1,5 +1,6 @@
 <?php
 defined('_JEXEC') or die;
+use Oskaras\Component\Memberreminders\Administrator\Service\Delivery;
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Router\Route;
@@ -52,21 +53,29 @@ $variables = [
 <?php if ($tab === 'scheduled'): ?>
 <?php include __DIR__ . '/scheduled.php'; ?>
 <?php elseif ($tab === 'history'): ?>
+<a class="btn btn-primary mb-3" href="<?= Route::_('index.php?option=com_memberreminders&tab=scheduled') ?>">Istorija pagal kampanijas</a>
+<div class="mb-3">
+<strong>Grįžusių laiškų patikra</strong> ·
+<?php if (empty($this->settings['bounce_enabled'])): ?>Išjungta. Įjunkite skiltyje „Nustatymai“.
+<?php elseif (!$this->schedulerReady): ?>Neaktyvus planuoklis.
+<?php else: ?><?= mrH($this->settings['bounce_note'] ?? 'Laukiama pirmos patikros.') ?><?php endif; ?>
+<div class="form-text">„Išsiųstas“ reiškia, kad siuntimo sistema priėmė laišką. Pristatymas nepatvirtintas. Grįžusios klaidos susiejamos tik su naujais laiškais pagal gavėją ir laiško ID.</div>
+</div>
 <form action="<?php echo Route::_('index.php'); ?>" method="get" class="mb-3">
     <input type="hidden" name="option" value="com_memberreminders"><input type="hidden" name="tab" value="history">
     <div class="row g-2">
-        <div class="col-md-2"><input name="h_username" class="form-control" placeholder="Username" value="<?php echo mrH($input->getString('h_username','')); ?>"></div>
+        <div class="col-md"><input name="h_username" class="form-control" placeholder="Username" value="<?php echo mrH($input->getString('h_username','')); ?>"></div>
         <div class="col-md-2"><input name="h_email" class="form-control" placeholder="Email" value="<?php echo mrH($input->getString('h_email','')); ?>"></div>
         <div class="col-md-2"><select name="h_template" class="form-select"><option value="">Visi šablonai</option><?php foreach($this->templates as $t): ?><option value="<?php echo mrH($t->alias); ?>" <?php echo $input->getString('h_template')===$t->alias?'selected':''; ?>><?php echo mrH($t->title); ?></option><?php endforeach; ?></select></div>
-        <div class="col-md-1"><select name="h_status" class="form-select"><option value="">Būsena</option><option value="sent" <?php echo $input->getString('h_status')==='sent'?'selected':''; ?>>sent</option><option value="failed" <?php echo $input->getString('h_status')==='failed'?'selected':''; ?>>failed</option></select></div>
+        <div class="col-md-2"><select name="h_status" class="form-select"><option value="">Būsena</option><?php foreach (Delivery::LABELS as $code=>$label): ?><option value="<?= $code ?>" <?= $input->getString('h_status')===$code?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div>
         <div class="col-md-2"><input type="date" name="h_date_from" class="form-control" value="<?php echo mrH($input->getString('h_date_from','')); ?>"></div>
         <div class="col-md-2"><input type="date" name="h_date_to" class="form-control" value="<?php echo mrH($input->getString('h_date_to','')); ?>"></div>
-        <div class="col-md-1"><button class="btn btn-secondary">Filtruoti</button></div>
+        <div class="col-auto"><button class="btn btn-secondary">Filtruoti</button></div>
     </div>
 </form>
 <div class="card"><div class="card-header"><strong>Siuntimų istorija</strong></div><div class="card-body">
 <div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Data (<?php echo mrH($siteTimezone); ?>)</th><th>Username</th><th>Email</th><th>Šablonas</th><th>Tema</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody>
-<?php foreach ($this->history as $row): ?><tr><td><?php echo mrH((new DateTimeImmutable($row->sent_at, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone($siteTimezone))->format('Y-m-d H:i:s')); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->template_key); ?></td><td><?php echo mrH($row->subject); ?></td><td><?php echo mrH($row->status); ?></td><td><?php echo mrH($row->message); ?></td></tr><?php endforeach; ?>
+<?php foreach ($this->history as $row): ?><tr><td><?php echo mrH((new DateTimeImmutable($row->sent_at, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone($siteTimezone))->format('Y-m-d H:i:s')); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->template_key); ?></td><td><?php echo mrH($row->subject); ?></td><td style="font-weight:600;color:<?= in_array($row->status,['bounced','failed'],true)?'#a32121':($row->status==='delayed'?'#875200':'inherit') ?>"><?php echo mrH(Delivery::LABELS[$row->status] ?? $row->status); ?></td><td style="white-space:normal;overflow-wrap:anywhere;min-width:14rem"><?php echo mrH((string)$row->message); ?><?php if (!empty($row->delivery_id)): ?><details><summary>Laiško ID</summary><?= mrH($row->delivery_id) ?></details><?php endif; ?></td></tr><?php endforeach; ?>
 </tbody></table></div>
 </div></div>
 
@@ -112,6 +121,25 @@ try {
 
 <?php elseif ($tab === 'settings'): ?>
 <form action="<?php echo Route::_('index.php?option=com_memberreminders&task=saveSettings'); ?>" method="post"><div class="card"><div class="card-header"><strong>Nustatymai</strong></div><div class="card-body">
+<fieldset class="mb-3 border rounded p-3">
+<legend class="fs-5">Siuntimo eilė</legend>
+<div class="row g-3">
+<?php foreach (['per_minute'=>['Laiškų per minutę',500], 'per_hour'=>['Laiškų per valandą',100000],
+    'retry_count'=>['Papildomi bandymai',10], 'retry_minutes'=>['Tarpas tarp bandymų (min.)',1440],
+    'window_from'=>['Siųsti nuo',0], 'window_to'=>['Siųsti iki',0]] as $key=>[$label,$max]): ?>
+<div class="col-md-4"><label class="form-label" for="<?= $key ?>"><?= $label ?></label>
+<input id="<?= $key ?>" class="form-control" required name="<?= $key ?>" type="<?= $max?'number':'time' ?>"
+<?php if ($max): ?>min="<?= $key==='retry_count'?0:1 ?>" max="<?= $max ?>"<?php endif; ?>
+value="<?= mrH($this->settings[$key] ?? \Oskaras\Component\Memberreminders\Administrator\Service\MailQueue::DEFAULTS[$key]) ?>"></div>
+<?php endforeach; ?>
+</div>
+<p class="form-text">Ribos bendros visoms kampanijoms, įskaitant pakartojimus. Vienodas pradžios ir pabaigos laikas leidžia siųsti visą parą (<?= mrH($siteTimezone) ?>). Kartojami tik aiškūs laikini SMTP atmetimai. 0 papildomų bandymų išjungia kartojimą.</p>
+</fieldset><fieldset class="mb-3 border rounded p-3">
+<legend class="fs-5">Nepristatytų laiškų apskaita</legend>
+<label><input type="checkbox" name="bounce_enabled" value="1" <?= !empty($this->settings['bounce_enabled'])?'checked':'' ?>> Automatiškai tikrinti grįžusius laiškus</label>
+<p class="form-text">Esama „oKomunikacija“ planuoklio užduotis tikrins SMTP paskyros gautuosius (INBOX) tame pačiame serveryje per IMAP su TLS, 993 prievadu. Reikia įjungto SMTP autentifikavimo ir IMAP prieigos. Laiškai liks dėžutėje, skaitymo būsena nesikeis.</p>
+<?php if (!$this->schedulerReady): ?><p class="alert alert-warning">Įjunkite „Task – oKomunikacija“ įskiepį ir aktyvuokite siuntimo užduotį „Joomla“ planuoklyje.</p><?php endif; ?>
+</fieldset>
 <label class="form-label">Prisijungimo URL</label><input name="login_url" class="form-control mb-2" value="<?php echo mrH($this->settings['login_url']); ?>">
 <label class="form-label">Slaptažodžio atkūrimo URL</label><input name="reset_url" class="form-control mb-2" value="<?php echo mrH($this->settings['reset_url']); ?>">
 <label class="form-label">Pradinis slaptažodis</label><input name="default_password" class="form-control mb-2" value="<?php echo mrH($this->settings['default_password']); ?>">
@@ -172,7 +200,16 @@ try {
     <div class="form-text" id="additional-emails-help">Įrašykite po vieną adresą eilutėje arba atskirkite kableliais ar kabliataškiais. Adresai pridedami prie filtrais atrinktų gavėjų, pasikartojimai pašalinami. Limitas taikomas tik svetainės vartotojams. „Tik dar nesiųstiems“ tikrina ir įrašytų adresų siuntimų istoriją pagal šabloną.</div>
     <div class="form-text">Įrašytiems gavėjams paskyros nekuriamos. Jų {name} reikšmė yra el. paštas, o prisijungimo vardo, slaptažodžio ir paskyros nuorodų kintamieji paliekami tušti. Jei norite siųsti tik įrašytiems adresams, pasirinkite filtrą „Tik įrašyti el. paštai“.</div>
 </div>
-<div class="mt-3"><button type="submit" formaction="<?php echo Route::_('index.php?option=com_memberreminders&task=preview'); ?>" formmethod="post" class="btn btn-secondary">Peržiūrėti gavėjus</button></div>
+<div class="mt-3"><button type="submit" formaction="<?php echo Route::_('index.php?option=com_memberreminders&task=preview'); ?>" formmethod="post" class="btn btn-secondary">Peržiūrėti gavėjus</button>
+<?php if (!Factory::getApplication()->getIdentity()->authorise('core.admin')): ?>
+<span class="form-text">Gavėjų diagnostiką gali matyti superadministratorius.</span>
+<?php elseif (!is_file(__DIR__.'/diagnostics.php') || !property_exists($this,'excluded')): ?>
+<div class="alert alert-warning">Trūksta gavėjų diagnostikos failų. Iš naujo įdiekite visą „oKomunikacija“ paketą.</div>
+<?php elseif ($this->excluded !== null): ?>
+<a href="#ok-exclusions" class="btn btn-primary" id="ok-show-exclusions">Gavėjų diagnostika (<?= count($this->excluded) ?>)</a>
+<?php else: ?>
+<span class="form-text">Diagnostika neparengta. Patikrinkite filtrus ir atnaujinkite gavėjų peržiūrą.</span>
+<?php endif; ?></div>
 </div></div>
 <div class="card mb-3 ok-message-card">
     <div class="card-header">
@@ -231,21 +268,26 @@ try {
         </p>
     </div>
 </div>
-<div class="card mb-3 ok-preview-card"><div class="card-header"><span class="ok-step" aria-hidden="true">03</span><strong>Gavėjų peržiūra ir siuntimas</strong></div><div class="card-body"><p>Bendras gavėjų skaičius (filtrai ir papildomi adresai): <strong><?php echo count($this->preview); ?></strong></p><div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Registracija</th><th>Pask. prisijungimas</th></tr></thead><tbody><?php foreach($this->preview as $row): ?><tr><td><?php echo mrH($row->name); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->registerDate); ?></td><td><?php echo mrH($row->lastvisitDate); ?></td></tr><?php endforeach; ?></tbody></table></div><div class="ok-schedule-controls">
+<div class="card mb-3 ok-preview-card"><div class="card-header"><span class="ok-step" aria-hidden="true">03</span><strong>Gavėjų peržiūra ir siuntimas</strong></div><div class="card-body"><?php if (isset($this->excluded) && is_file(__DIR__.'/diagnostics.php')) require __DIR__.'/diagnostics.php'; ?>
+<p>Bendras gavėjų skaičius (filtrai ir papildomi adresai): <strong><?php echo count($this->preview); ?></strong></p><div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Registracija</th><th>Pask. prisijungimas</th></tr></thead><tbody><?php foreach($this->preview as $row): ?><tr><td><?php echo mrH($row->name); ?></td><td><?php echo mrH(!empty($row->external) ? 'Pridėta rankiniu būdu' : $row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->registerDate); ?></td><td><?php echo mrH($row->lastvisitDate); ?></td></tr><?php endforeach; ?></tbody></table></div><div class="ok-schedule-controls">
 <label class="form-label" for="send_mode">Kada siųsti?</label>
 <select id="send_mode" name="send_mode" class="form-select"><option value="now" <?php echo $input->getCmd('send_mode','now')==='now'?'selected':''; ?>>Siųsti dabar</option><option value="later" <?php echo $input->getCmd('send_mode')==='later'?'selected':''; ?>>Siųsti pasirinktu laiku</option></select>
 <label class="form-label mt-3" for="schedule_at">Atidėto siuntimo data ir laikas (<?php echo mrH($siteTimezone); ?>)</label>
 <input type="datetime-local" id="schedule_at" name="schedule_at" class="form-control" value="<?php echo mrH($input->getString('schedule_at','')); ?>">
 <input type="hidden" name="schedule_key" value="<?php echo mrH($input->getString('schedule_key') ?: bin2hex(random_bytes(16))); ?>">
-<p class="form-text">Data naudojama tik pasirinkus atidėtą siuntimą. Išsaugomi dabartiniai gavėjai ir laiško turinys. Laikas – pagal svetainės laiko juostą. Siuntimą vykdo Joomla planuoklis, todėl jis prasidės per pirmą užduoties paleidimą po pasirinkto laiko.</p>
-<?php if (!$this->schedulerReady): ?><p class="alert alert-warning">Atidėtam siuntimui reikia įjungti „Task – oKomunikacija“ įskiepį ir sukurti aktyvią jo užduotį Joomla planuoklyje. Siuntimas dabar veikia įprastai.</p><?php endif; ?>
+<p class="form-text">Abu režimai naudoja eilę. „Siųsti dabar“ pradės siuntimą per artimiausią leidžiamą planuoklio paleidimą. Išsaugomi dabartiniai gavėjai ir laiško turinys. Laikas – pagal svetainės laiko juostą. Siuntimą vykdo Joomla planuoklis, todėl jis prasidės per pirmą užduoties paleidimą po pasirinkto laiko.</p>
+<?php if (!$this->schedulerReady): ?><p class="alert alert-warning">Visiems kampanijų siuntimams reikia įjungti „Task – oKomunikacija“ įskiepį ir sukurti aktyvią jo užduotį Joomla planuoklyje.</p><?php endif; ?>
 </div>
-<?php echo HTMLHelper::_('form.token'); ?><button type="submit" class="btn btn-danger" onclick="return confirm(document.getElementById('send_mode').value === 'later' ? 'Suplanuoti laiškus dabartiniam gavėjų sąrašui?' : 'Siųsti laiškus dabar?');">Patvirtinti siuntimą</button></div></div>
+<?php echo HTMLHelper::_('form.token'); ?><button type="submit" <?= $this->schedulerReady ? '' : 'disabled' ?> class="btn btn-danger" onclick="return confirm(document.getElementById('send_mode').value === 'later' ? 'Suplanuoti laiškus dabartiniam gavėjų sąrašui?' : 'Įtraukti laiškus į eilę dabar?');">Patvirtinti siuntimą</button></div></div>
 </form>
 <?php if (!empty($this->report)): ?><div class="card mb-3 border-success"><div class="card-header"><strong>Siuntimo ataskaita</strong></div><div class="card-body"><p>Rasta: <strong><?php echo mrH($this->report['found']); ?></strong></p><p>Limitas: <strong><?php echo mrH($this->report['limit']); ?></strong></p><p>Išsiųsta: <strong><?php echo mrH($this->report['sent']); ?></strong></p><p>Klaidos: <strong><?php echo mrH($this->report['failed']); ?></strong></p><div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Vardas</th><th>Username</th><th>Email</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody><?php foreach($this->report['rows'] as $row): ?><tr><td><?php echo mrH($row['name']); ?></td><td><?php echo mrH($row['username']); ?></td><td><?php echo mrH($row['email']); ?></td><td><?php echo mrH($row['status']); ?></td><td><?php echo mrH($row['message']); ?></td></tr><?php endforeach; ?></tbody></table></div></div></div><?php endif; ?>
 <?php endif; ?>
 
 <script>
+document.getElementById('ok-show-exclusions')?.addEventListener('click', () => {
+    document.getElementById('ok-exclusions').open = true;
+    document.getElementById('ok-find')?.focus({preventScroll:true});
+});
 function mrInsertVariable(token) {
     if (window.tinyMCE && tinyMCE.activeEditor && !tinyMCE.activeEditor.isHidden()) {
         tinyMCE.activeEditor.execCommand('mceInsertContent', false, token);
