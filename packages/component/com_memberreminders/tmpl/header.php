@@ -8,7 +8,7 @@ use Joomla\CMS\Uri\Uri;
 
 $extension = ExtensionHelper::getExtensionRecord('com_memberreminders', 'component');
 $manifest = $extension ? json_decode((string) $extension->manifest_cache, true) : [];
-$componentVersion = (string) ($manifest['version'] ?? '1.4.15');
+$componentVersion = (string) ($manifest['version'] ?? '1.4.17');
 $logo = Uri::root() . 'media/com_memberreminders/images/communication.svg';
 $suite = ExtensionHelper::getExtensionRecord('com_oskarazsuite', 'component');
 $activeTab = Joomla\CMS\Factory::getApplication()->input->getCmd('tab',

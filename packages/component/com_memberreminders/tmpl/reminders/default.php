@@ -65,8 +65,8 @@ $variables = [
     </div>
 </form>
 <div class="card"><div class="card-header"><strong>Siuntimų istorija</strong></div><div class="card-body">
-<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Data</th><th>Username</th><th>Email</th><th>Šablonas</th><th>Tema</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody>
-<?php foreach ($this->history as $row): ?><tr><td><?php echo mrH($row->sent_at); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->template_key); ?></td><td><?php echo mrH($row->subject); ?></td><td><?php echo mrH($row->status); ?></td><td><?php echo mrH($row->message); ?></td></tr><?php endforeach; ?>
+<div class="ok-table-scroll" role="region" aria-label="Duomenų lentelė" tabindex="0"><table class="table table-striped"><thead><tr><th>Data (<?php echo mrH($siteTimezone); ?>)</th><th>Username</th><th>Email</th><th>Šablonas</th><th>Tema</th><th>Būsena</th><th>Pranešimas</th></tr></thead><tbody>
+<?php foreach ($this->history as $row): ?><tr><td><?php echo mrH((new DateTimeImmutable($row->sent_at, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone($siteTimezone))->format('Y-m-d H:i:s')); ?></td><td><?php echo mrH($row->username); ?></td><td><?php echo mrH($row->email); ?></td><td><?php echo mrH($row->template_key); ?></td><td><?php echo mrH($row->subject); ?></td><td><?php echo mrH($row->status); ?></td><td><?php echo mrH($row->message); ?></td></tr><?php endforeach; ?>
 </tbody></table></div>
 </div></div>
 

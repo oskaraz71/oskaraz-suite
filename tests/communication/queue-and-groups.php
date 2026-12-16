@@ -3,7 +3,7 @@ namespace Joomla\CMS\MVC\Model { class BaseDatabaseModel { public function getDa
 namespace Joomla\CMS\Mail { class MailHelper { static function isEmailAddress($s){return (bool)filter_var($s,FILTER_VALIDATE_EMAIL);} } }
 namespace Joomla\CMS\Uri {class Uri {static function root(){return 'https://example.com/';}}}
 namespace Joomla\CMS { class Factory {
- static function getConfig(){return new class {function get($k,$d=null){return $k==='sitename'?'Test site':$d;}};}
+ static function getConfig(){return new class {function get($k,$d=null){if ($k==='offset') return $GLOBALS['siteZone'] ?? $d; return $k==='sitename'?'Test site':$d;}};}
  static function getDate(){return new class {function format($f){return '2026-11-05';}};}
  static function getUser(){return new class {public $id=4;function getAuthorisedGroups(){return [8];}};}
 } }
@@ -82,6 +82,20 @@ for($i=1;$i<=14;$i++){
  foreach(($i===1?[2,3]:[($i<=7?2:3)]) as $g){$o=(object)['user_id'=>$i,'group_id'=>$g];$db->insertObject('#__user_usergroup_map',$o);}
 }
 $m=new Model;
+$db->setQuery('ALTER TABLE #__memberreminders_log ADD COLUMN sent_at TEXT')->execute();
+$GLOBALS['siteZone']='America/New_York';
+foreach (['2026-03-08 04:59:59','2026-03-08 05:00:00','2026-03-09 03:59:59','2026-03-09 04:00:00'] as $stamp) {
+    $db->setQuery('INSERT INTO #__memberreminders_log (sent_at) VALUES ('.$db->quote($stamp).')')->execute();
+}
+$filterDay=['h_date_from'=>'2026-03-08','h_date_to'=>'2026-03-08'];
+check(array_column($m->getHistory($filterDay),'sent_at')===['2026-03-09 03:59:59','2026-03-08 05:00:00'],'history uses site DST day');
+$GLOBALS['siteZone']='America/St_Johns';
+check(count($m->getHistory($filterDay))===2,'history handles fractional time zone');
+$GLOBALS['siteZone']='Asia/Kolkata';
+check(MailQueue::parseTime('2099-01-01T12:00',$GLOBALS['siteZone'])==='2099-01-01 06:30:00','half-hour scheduling');
+unset($GLOBALS['siteZone']);
+check(count($m->getHistory($filterDay))===2 && $m->getHistory($filterDay)[0]->sent_at==='2026-03-08 05:00:00','history follows changed site timezone');
+$db->setQuery('DELETE FROM #__memberreminders_log WHERE sent_at IS NOT NULL')->execute();
 $rows=$m->getPreview(['group_ids'=>[2,3],'limit'=>'all']);
 check(count($rows)===13,'two groups form a union with case-insensitive email deduplication');
 check(count($m->getPreview(['group_ids'=>[2],'limit'=>'all']))===6,'single group selection remains compatible');

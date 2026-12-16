@@ -3,10 +3,13 @@
     <name>PLG_TASK_OKOMUNIKACIJA</name>
     <author>Oskaraz</author>
     <creationDate>2026-11-05</creationDate>
-    <version>1.4.15</version>
+    <version>1.4.17</version>
     <description>PLG_TASK_OKOMUNIKACIJA_XML_DESCRIPTION</description>
     <namespace path="src">Oskaras\Plugin\Task\Okomunikacija</namespace>
-    <files><folder plugin="okomunikacija">services</folder><folder>src</folder></files>
+    <files>
+        <folder plugin="okomunikacija">services</folder>
+        <folder>src</folder>
+    </files>
     <languages>
         <language tag="lt-LT">language/lt-LT/plg_task_okomunikacija.ini</language>
         <language tag="lt-LT">language/lt-LT/plg_task_okomunikacija.sys.ini</language>

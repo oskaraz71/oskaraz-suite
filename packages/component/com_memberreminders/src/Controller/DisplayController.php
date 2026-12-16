@@ -13,7 +13,7 @@ $document = Factory::getDocument();
 
 $document->addStyleSheet(
     Uri::root() .
-    'media/com_memberreminders/css/admin.css?v=' . rawurlencode((string) (json_decode((string) (\Joomla\CMS\Extension\ExtensionHelper::getExtensionRecord('com_memberreminders', 'component')->manifest_cache ?? '{}'), true)['version'] ?? '1.4.15'))
+    'media/com_memberreminders/css/admin.css?v=' . rawurlencode((string) (json_decode((string) (\Joomla\CMS\Extension\ExtensionHelper::getExtensionRecord('com_memberreminders', 'component')->manifest_cache ?? '{}'), true)['version'] ?? '1.4.17'))
 );
 
 class DisplayController extends BaseController

@@ -744,7 +744,7 @@ public function sendTestEmail(array $input, string $testEmail): bool
     private function renderTemplate(string $template, object $member, array $extraVars = []): string
     {
         $s=$this->getSettings();
-        $vars = ['{name}'=>$member->name,'{username}'=>$member->username,'{email}'=>$member->email,'{login_url}'=>$s['login_url'],'{reset_url}'=>$s['reset_url'],'{default_password}'=>$s['default_password'],'{today}'=>Factory::getDate()->format('Y-m-d'),'{site_name}'=>Factory::getConfig()->get('sitename')];
+        $vars = ['{name}'=>$member->name,'{username}'=>$member->username,'{email}'=>$member->email,'{login_url}'=>$s['login_url'],'{reset_url}'=>$s['reset_url'],'{default_password}'=>$s['default_password'],'{today}'=>(new \DateTimeImmutable('now', new \DateTimeZone((string) Factory::getConfig()->get('offset', 'UTC'))))->format('Y-m-d'),'{site_name}'=>Factory::getConfig()->get('sitename')];
         if (!empty($member->external)) {
             foreach (['{username}', '{login_url}', '{reset_url}', '{default_password}'] as $key) {
                 $vars[$key] = '';
@@ -862,8 +862,16 @@ public function sendTestEmail(array $input, string $testEmail): bool
         if ($email!=='') $q->where('email LIKE ' . $db->quote('%'.$email.'%'));
         if ($status!=='') $q->where('status=' . $db->quote($status));
         if ($template!=='') $q->where('template_key=' . $db->quote($template));
-        if ($dateFrom!=='') $q->where('sent_at >= ' . $db->quote($dateFrom . ' 00:00:00'));
-        if ($dateTo!=='') $q->where('sent_at <= ' . $db->quote($dateTo . ' 23:59:59'));
+        $siteZone = new \DateTimeZone((string) Factory::getConfig()->get('offset', 'UTC'));
+        $utcZone = new \DateTimeZone('UTC');
+        if ($dateFrom!=='') {
+            $from = new \DateTimeImmutable($dateFrom . ' 00:00:00', $siteZone);
+            $q->where('sent_at >= ' . $db->quote($from->setTimezone($utcZone)->format('Y-m-d H:i:s')));
+        }
+        if ($dateTo!=='') {
+            $until = (new \DateTimeImmutable($dateTo . ' 00:00:00', $siteZone))->modify('+1 day');
+            $q->where('sent_at < ' . $db->quote($until->setTimezone($utcZone)->format('Y-m-d H:i:s')));
+        }
         $db->setQuery($q,0,200); return $db->loadObjectList() ?: [];
     }
 
